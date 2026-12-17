@@ -66,7 +66,8 @@
   .section-head { display:flex; align-items:center; gap:10px; }
   .section-head h2 { margin:0; font-size:18px; font-weight:800; letter-spacing:-0.01em; }
   .count { color:var(--faint); font-size:15px; font-weight:700; font-variant-numeric:tabular-nums; }
-  .icon-btn { display:inline-grid; place-items:center; width:32px; height:32px; padding:0; border-radius:50%; font-size:22px; font-weight:500; line-height:1; background:var(--field); color:var(--fg); }
+  .icon-btn { display:inline-grid; place-items:center; width:32px; height:32px; padding:0; border-radius:50%; background:var(--field); color:var(--fg); }
+  .icon-btn svg { display:block; }
   .icon-btn:hover { background:var(--accent); color:var(--accent-fg); }
   .section-head .icon-btn { margin-left:auto; }
 
@@ -101,6 +102,12 @@
   .loop-summary .note { font-size:13px; color:var(--muted); overflow-wrap:anywhere; }
   #savedList .delete { flex:none; align-self:flex-start; margin:6px 6px 0 0; padding:4px 9px; background:transparent; font-size:18px; line-height:1; color:var(--faint); }
   #savedList .delete:hover { background:var(--line-strong); color:var(--fg); }
+  /* With a mouse, the × only shows on the row you're hovering (or have tabbed
+     into). Touch screens have no hover, so there it stays visible. */
+  @media (hover: hover) {
+    #savedList .delete { opacity:0; }
+    #savedList li:hover .delete, #savedList li:focus-within .delete { opacity:1; }
+  }
   #savedEmpty { margin:0; padding:8px 0; font-size:14px; color:var(--faint); }
 
   /* Save dialog */
@@ -190,7 +197,7 @@
     <div class="section-head">
       <h2 id="savedHeading">Saved loops</h2>
       <span class="count" id="savedCount">0</span>
-      <button type="button" class="icon-btn" id="openSave" title="Save the current loop" aria-label="Save the current loop">+</button>
+      <button type="button" class="icon-btn" id="openSave" title="Save the current loop" aria-label="Save the current loop"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     </div>
     <ul id="savedList"></ul>
     <p id="savedEmpty">No saved loops yet. Set up a loop and press + to save it.</p>
