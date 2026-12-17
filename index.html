@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d0e10">
+<title>Yooper: loop YouTube sections</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg:#0d0e10;          /* page */
+    --panel:#17191d;       /* cards */
+    --field:#262a32;       /* inputs */
+    --field-hover:#2e333c;
+    --line:#2b2f37;
+    --line-strong:#3d434e;
+    --fg:#f3f4f6;
+    --muted:#a7adb8;
+    --faint:#717783;
+    --accent:#ff5b45;
+    --accent-hover:#ff7360;
+    --accent-fg:#fff;
+    --live:#3ddc84;
+    --radius:10px;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:20px; background:var(--bg); color:var(--fg); font:16px/1.45 system-ui, -apple-system, sans-serif; -webkit-font-smoothing:antialiased; }
+  main { max-width:1000px; margin:0 auto; display:flex; flex-direction:column; gap:20px; }
+
+  /* Header */
+  .app-header { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
+  .app-header h1 { margin:0; font-size:20px; font-weight:800; letter-spacing:-0.01em; }
+  .app-header h1 span { color:var(--accent); }
+  .app-header p { margin:0; font-size:14px; color:var(--faint); }
+
+  /* Shared form pieces */
+  label, .label { font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); }
+  input, select {
+    width:110px; padding:10px 12px; font:inherit; font-variant-numeric:tabular-nums; color:var(--fg);
+    background:var(--field); border:1px solid transparent; border-radius:8px; outline:none;
+  }
+  input::placeholder { color:var(--faint); }
+  input:hover, select:hover { background:var(--field-hover); }
+  input:focus, select:focus { border-color:var(--accent); background:var(--field); }
+  select { width:auto; padding-right:8px; cursor:pointer; }
+  select option { background:var(--panel); color:var(--fg); }
+  button { padding:10px 14px; font:inherit; color:var(--fg); background:var(--field); border:1px solid transparent; border-radius:8px; cursor:pointer; }
+  button:hover { background:var(--field-hover); }
+  button:focus-visible, a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  /* Quiet buttons: present but not competing with the primary action. */
+  .ghost { background:transparent; border-color:var(--line-strong); color:var(--muted); }
+  .ghost:hover { background:var(--field); color:var(--fg); }
+  button.small { padding:10px 11px; font-size:13px; }
+
+  /* Video source + player */
+  .stage { display:flex; flex-direction:column; gap:12px; min-width:0; }
+  .source { display:flex; gap:8px; }
+  .source input { flex:1; width:auto; min-width:0; font-size:15px; }
+  .video { position:relative; aspect-ratio:16/9; background:#000; border-radius:var(--radius); overflow:hidden; box-shadow:0 10px 40px rgba(0,0,0,0.5); }
+  .video iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+
+  .primary { font-weight:800; background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
+  .primary:hover { background:var(--accent-hover); }
+
+  /* Section headings: a title and whitespace instead of boxes. */
+  .section-head { display:flex; align-items:center; gap:10px; }
+  .section-head h2 { margin:0; font-size:18px; font-weight:800; letter-spacing:-0.01em; }
+  .count { color:var(--faint); font-size:15px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .icon-btn { display:inline-grid; place-items:center; width:32px; height:32px; padding:0; border-radius:50%; font-size:22px; font-weight:500; line-height:1; background:var(--field); color:var(--fg); }
+  .icon-btn:hover { background:var(--accent); color:var(--accent-fg); }
+  .section-head .icon-btn { margin-left:auto; }
+
+  /* Loop controls */
+  .controls-area { display:flex; flex-direction:column; gap:14px; margin-top:6px; }
+  .controls { display:flex; flex-wrap:wrap; align-items:flex-end; gap:16px; }
+  .field { display:flex; flex-direction:column; gap:6px; }
+  .row { display:flex; gap:6px; }
+  #loopBtn { min-width:140px; padding:10px 22px; font-size:17px; letter-spacing:0.02em; }
+  #loopBtn[aria-pressed="true"] { background:transparent; color:var(--accent); border:2px solid var(--accent); }
+
+  .status { display:flex; align-items:center; gap:10px; min-height:40px; padding:9px 12px; border-radius:8px; background:var(--panel); font-size:14px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .status .dot { flex:none; width:9px; height:9px; border-radius:50%; background:var(--faint); }
+  .status.live { color:var(--fg); }
+  .status.live .dot { background:var(--live); box-shadow:0 0 0 4px rgba(61,220,132,0.18); }
+  .status.error { color:var(--accent); }
+  .status.error .dot { background:var(--accent); }
+
+  /* Saved loops */
+  .saved { display:flex; flex-direction:column; gap:10px; min-width:0; }
+  #savedList { list-style:none; margin:0 -10px; padding:0; overflow-y:auto; }
+  #savedList li { position:relative; display:flex; align-items:center; border-radius:8px; }
+  #savedList li:hover { background:var(--panel); }
+  #savedList li.current { background:rgba(255,91,69,0.12); box-shadow:inset 3px 0 0 var(--accent); }
+  #savedList .item { flex:1; min-width:0; padding:10px; color:inherit; text-decoration:none; }
+  .loop-summary { display:flex; gap:12px; min-width:0; }
+  .loop-summary .thumb { flex:none; width:96px; aspect-ratio:16/9; border-radius:6px; object-fit:cover; background:var(--field); }
+  .loop-summary .info { flex:1; min-width:0; display:flex; flex-direction:column; gap:5px; }
+  .loop-summary .title { font-size:14px; font-weight:700; line-height:1.3; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .loop-summary .tags { display:flex; flex-wrap:wrap; gap:5px; }
+  .loop-summary .tag { padding:1px 7px; border-radius:5px; background:var(--field); color:var(--muted); font-size:12px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .loop-summary .note { font-size:13px; color:var(--muted); overflow-wrap:anywhere; }
+  #savedList .delete { flex:none; align-self:flex-start; margin:6px 6px 0 0; padding:4px 9px; background:transparent; font-size:18px; line-height:1; color:var(--faint); }
+  #savedList .delete:hover { background:var(--line-strong); color:var(--fg); }
+  #savedEmpty { margin:0; padding:8px 0; font-size:14px; color:var(--faint); }
+
+  /* Save dialog */
+  dialog { width:min(440px, calc(100vw - 32px)); padding:0; color:var(--fg); background:var(--panel); border:1px solid var(--line-strong); border-radius:14px; box-shadow:0 24px 80px rgba(0,0,0,0.6); }
+  dialog::backdrop { background:rgba(0,0,0,0.6); backdrop-filter:blur(3px); }
+  .dialog-body { display:flex; flex-direction:column; gap:16px; padding:22px; }
+  .dialog-body h2 { margin:0; font-size:18px; font-weight:800; }
+  .dialog-body .field input { width:100%; }
+  .dialog-body label span { font-weight:500; text-transform:none; letter-spacing:0; color:var(--faint); }
+  .dialog-actions { display:flex; justify-content:flex-end; gap:8px; }
+  .dialog-actions button { min-width:96px; }
+  .hint { margin:-6px 0 0; font-size:12px; color:var(--faint); }
+
+  /* Desktop: saved loops become a sidebar on the right; the player fills the
+     rest of the width, starting from the left edge. */
+  @media (min-width: 1000px) {
+    body { padding:24px 28px; }
+    main { display:grid; grid-template-columns:minmax(0, 1fr) clamp(300px, 26vw, 400px); gap:20px 40px; align-items:start; max-width:1800px; margin:0; }
+    .app-header { grid-column:1 / -1; }
+    .saved { position:sticky; top:24px; max-height:calc(100vh - 48px); }
+  }
+
+  /* Phones: full-width controls with comfortable touch targets. */
+  @media (max-width: 599px) {
+    body { padding:14px 12px 24px; }
+    main { gap:16px; }
+    .saved { margin-top:20px; }
+    .app-header p { display:none; }
+    .video { border-radius:8px; }
+    .controls { gap:12px; }
+    .controls .field:has(.row) { flex-basis:100%; }
+    .controls .row input { flex:1; width:auto; min-width:0; }
+    .controls .field:has(#speed) { flex:0 0 auto; }
+    #loopBtn { flex:1; }
+    .icon-btn { width:38px; height:38px; }
+    .loop-summary .thumb { width:84px; }
+    #savedList .delete { padding:8px 11px; margin:4px 2px 0 0; }
+    .dialog-actions button { flex:1; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="app-header">
+    <h1>Yoop<span>er</span></h1>
+    <p>Loop any section of a YouTube video at your own speed, and save your favorite loops to practice later.</p>
+  </header>
+
+  <div class="stage">
+    <form class="source" id="sourceForm">
+      <label for="videoUrl" hidden>YouTube URL or video ID</label>
+      <input id="videoUrl" placeholder="Paste a YouTube URL or video ID" autocomplete="off" spellcheck="false">
+      <button type="submit" class="ghost">Load</button>
+    </form>
+
+    <div class="video">
+      <div id="player"></div>
+    </div>
+
+    <div class="controls-area">
+      <div class="controls">
+        <div class="field">
+          <label for="start">Start</label>
+          <div class="row">
+            <input id="start" value="0:00" inputmode="text" autocomplete="off">
+            <button class="small ghost" id="startNow" type="button" title="Set start to the current playback position">Use current</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="end">End</label>
+          <div class="row">
+            <input id="end" value="0:10" inputmode="text" autocomplete="off">
+            <button class="small ghost" id="endNow" type="button" title="Set end to the current playback position">Use current</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="speed">Speed</label>
+          <select id="speed" disabled><option value="1">1×</option></select>
+        </div>
+        <button id="loopBtn" class="primary" type="button" aria-pressed="false">Loop</button>
+      </div>
+      <div id="status" class="status" role="status"><span class="dot"></span><span id="statusText">Loading player...</span></div>
+    </div>
+  </div>
+
+  <section class="saved" aria-labelledby="savedHeading">
+    <div class="section-head">
+      <h2 id="savedHeading">Saved loops</h2>
+      <span class="count" id="savedCount">0</span>
+      <button type="button" class="icon-btn" id="openSave" title="Save the current loop" aria-label="Save the current loop">+</button>
+    </div>
+    <ul id="savedList"></ul>
+    <p id="savedEmpty">No saved loops yet. Set up a loop and press + to save it.</p>
+  </section>
+
+  <dialog id="saveDialog" aria-labelledby="saveDialogTitle">
+    <form class="dialog-body" id="saveForm">
+      <h2 id="saveDialogTitle">Save loop</h2>
+      <div id="saveSummary"></div>
+      <div class="field">
+        <label for="saveNote">Note <span>(optional)</span></label>
+        <input id="saveNote" autocomplete="off" placeholder="e.g. watch the slide into the 7th fret">
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="ghost" id="saveCancel">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+      <p class="hint">Press Enter to save, Esc to cancel.</p>
+    </form>
+  </dialog>
+</main>
+
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+  const $ = id => document.getElementById(id)
+  const videoUrlEl = $('videoUrl'), startEl = $('start'), endEl = $('end'), speedEl = $('speed')
+  const loopBtn = $('loopBtn'), statusEl = $('status'), statusTextEl = $('statusText')
+  let player = null, ready = false, looping = false, timer = null
+  let lastReported = -1, reportedAt = 0, seekedAt = 0
+
+  // How often the loop checks the playback position, and how long to wait after
+  // a seek before checking again (the player's reported time lags behind a seek).
+  const TICK_MS = 20
+  const SEEK_SETTLE_MS = 300
+
+  // Accepts "90", "90.5", "1:30", "1:30.5" or "1:02:03". Returns seconds, or NaN.
+  function parseTime(text) {
+    const parts = text.trim().split(':')
+    if (!parts.length || parts.length > 3 || parts.some(p => p === '' || isNaN(p))) return NaN
+    return parts.reduce((total, p) => total * 60 + parseFloat(p), 0)
+  }
+  function formatTime(sec) {
+    sec = Math.round(Math.max(0, sec) * 10) / 10
+    const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60)
+    let s = (sec % 60).toFixed(1).replace(/\.0$/, '')
+    if (parseFloat(s) < 10) s = '0' + s
+    return h ? h + ':' + String(m).padStart(2, '0') + ':' + s : m + ':' + s
+  }
+  function say(text, isError) { statusTextEl.textContent = text; statusEl.classList.toggle('error', !!isError) }
+
+  // Accepts a bare 11-character ID or a watch / youtu.be / shorts / embed / live URL.
+  const ID_RE = /^[\w-]{11}$/
+  function parseVideoId(text) {
+    const s = text.trim()
+    if (ID_RE.test(s)) return s
+    let url
+    try { url = new URL(s.includes('://') ? s : 'https://' + s) } catch { return null }
+    const host = url.hostname.replace(/^(www|m|music)\./, '')
+    let id = null
+    if (host === 'youtu.be') {
+      id = url.pathname.split('/')[1]
+    } else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+      id = url.searchParams.get('v') || (url.pathname.match(/^\/(?:embed|shorts|live|v)\/([\w-]{11})/) || [])[1]
+    }
+    return id && ID_RE.test(id) ? id : null
+  }
+
+  function readRange() {
+    const start = parseTime(startEl.value), end = parseTime(endEl.value)
+    if (isNaN(start) || isNaN(end)) { say('Enter times as seconds (90) or minutes:seconds (1:30).', true); return null }
+    if (end <= start) { say('The end time must be later than the start time.', true); return null }
+    return { start, end }
+  }
+
+  // The iframe API only reports the current time every so often, so between
+  // reports we extrapolate from wall-clock time. This lets the loop catch the
+  // end point within a few tens of milliseconds instead of overshooting.
+  function estimateTime() {
+    const t = player.getCurrentTime()
+    const nowMs = performance.now()
+    if (t !== lastReported) { lastReported = t; reportedAt = nowMs }
+    if (player.getPlayerState() !== YT.PlayerState.PLAYING) return t
+    return t + (nowMs - reportedAt) / 1000 * player.getPlaybackRate()
+  }
+
+  function seekToStart(start) {
+    player.seekTo(start, true)
+    seekedAt = performance.now()
+    lastReported = -1
+  }
+
+  function setLooping(on) {
+    looping = on
+    loopBtn.textContent = on ? 'Stop' : 'Loop'
+    loopBtn.setAttribute('aria-pressed', on)
+    statusEl.classList.toggle('live', on)
+    clearInterval(timer)
+    if (on) timer = setInterval(tick, TICK_MS)
+  }
+
+  function tick() {
+    if (!looping || !ready) return
+    const range = readRange()
+    if (!range) return                // keep playing while a time box is mid-edit
+    if (performance.now() - seekedAt < SEEK_SETTLE_MS) return
+    const now = estimateTime()
+    if (now >= range.end || now < range.start - 0.75) { seekToStart(range.start); return }
+    say('Looping ' + formatTime(range.start) + ' – ' + formatTime(range.end) + ' at ' + player.getPlaybackRate() + '×  ·  now ' + formatTime(now))
+  }
+
+  // Fills the dropdown with the speeds this video supports and selects the one
+  // closest to `wanted`. Returns the selected speed.
+  function fillSpeeds(wanted) {
+    const rates = player.getAvailablePlaybackRates()
+    const pick = rates.reduce((best, r) => Math.abs(r - wanted) < Math.abs(best - wanted) ? r : best, rates[0] ?? 1)
+    speedEl.replaceChildren(...rates.map(r => new Option(r + '×', r, false, r === pick)))
+    speedEl.disabled = false
+    return pick
+  }
+
+  // --- Query string: ?v=VIDEO_ID&start=SECONDS&end=SECONDS&speed=RATE ---
+  // Every change is written back with replaceState, so the address bar is always
+  // a bookmark of the current video and loop. Times may also be given as 1:30.
+  const DEFAULT_VIDEO_ID = 'gIrNZxDOYUY'
+  const query = new URLSearchParams(location.search)
+  let videoId = parseVideoId(query.get('v') ?? '') ?? DEFAULT_VIDEO_ID
+  const initialSpeed = Number(query.get('speed')) || 1
+  for (const [el, key] of [[startEl, 'start'], [endEl, 'end']]) {
+    const sec = parseTime(query.get(key) ?? '')
+    if (!isNaN(sec)) el.value = formatTime(sec)
+  }
+  videoUrlEl.value = 'https://www.youtube.com/watch?v=' + videoId
+
+  function syncUrl() {
+    const params = new URLSearchParams({ v: videoId })
+    for (const [el, key] of [[startEl, 'start'], [endEl, 'end']]) {
+      const sec = parseTime(el.value)
+      if (!isNaN(sec)) params.set(key, String(Math.round(sec * 10) / 10))
+    }
+    params.set('speed', speedEl.value)
+    history.replaceState(null, '', '?' + params)
+    markCurrentSaved()
+  }
+
+  // --- Saved loops, kept in this browser's localStorage ---
+  // Each entry: { query, title, start, end, speed, note }. `query` is the
+  // address-bar query string, so each saved loop is just a link to it.
+  const SAVED_KEY = 'youtube-loop:saved'
+  const savedListEl = $('savedList'), savedEmptyEl = $('savedEmpty'), savedCountEl = $('savedCount'), saveNoteEl = $('saveNote')
+
+  function loadSaved() {
+    try {
+      const list = JSON.parse(localStorage.getItem(SAVED_KEY) ?? '[]')
+      return Array.isArray(list) ? list : []
+    } catch { return [] }
+  }
+  function storeSaved(list) { localStorage.setItem(SAVED_KEY, JSON.stringify(list)) }
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag)
+    if (className) node.className = className
+    if (text != null) node.textContent = text
+    return node
+  }
+
+  // Highlights the saved loop matching what's in the address bar right now.
+  function markCurrentSaved() {
+    const current = location.search.slice(1)
+    for (const li of savedListEl.children) li.classList.toggle('current', li.dataset.query === current)
+  }
+
+  // Thumbnail, title, time/speed tags and optional note for one loop. Used by
+  // the saved list and the save dialog.
+  function loopSummary(item) {
+    const box = el('div', 'loop-summary')
+    const thumb = el('img', 'thumb')
+    thumb.alt = ''
+    thumb.loading = 'lazy'
+    thumb.src = 'https://i.ytimg.com/vi/' + encodeURIComponent(new URLSearchParams(item.query).get('v') ?? '') + '/mqdefault.jpg'
+    const info = el('div', 'info')
+    const tags = el('div', 'tags')
+    tags.append(el('span', 'tag', formatTime(item.start) + ' – ' + formatTime(item.end)), el('span', 'tag', item.speed + '×'))
+    info.append(el('div', 'title', item.title), tags)
+    if (item.note) info.append(el('div', 'note', item.note))
+    box.append(thumb, info)
+    return box
+  }
+
+  function renderSaved() {
+    const list = loadSaved()
+    savedEmptyEl.hidden = list.length > 0
+    savedCountEl.textContent = String(list.length)
+    savedListEl.replaceChildren(...list.map(item => {
+      const li = el('li')
+      li.dataset.query = item.query
+      const link = el('a', 'item')
+      link.href = '?' + item.query
+      link.append(loopSummary(item))
+      const del = el('button', 'delete', '×')
+      del.type = 'button'
+      del.title = 'Delete'
+      del.setAttribute('aria-label', 'Delete ' + item.title)
+      del.addEventListener('click', () => {
+        storeSaved(loadSaved().filter(other => other.query !== item.query))
+        renderSaved()
+      })
+      li.append(link, del)
+      return li
+    }))
+    markCurrentSaved()
+  }
+
+  // --- Save dialog: opened by the + button. The note box has focus, so Enter
+  // saves straight away; Esc, Cancel or clicking outside closes it. ---
+  const saveDialog = $('saveDialog'), saveSummaryEl = $('saveSummary')
+  let pending = null   // the loop the open dialog will save, minus its note
+
+  $('openSave').addEventListener('click', () => {
+    const range = readRange()
+    if (!range) return
+    syncUrl()
+    const query = location.search.slice(1)
+    const title = (ready && player.getVideoData?.().title) || videoId
+    pending = { query, title, start: range.start, end: range.end, speed: Number(speedEl.value) }
+    const existing = loadSaved().find(item => item.query === query)
+    saveDialog.querySelector('h2').textContent = existing ? 'Update saved loop' : 'Save loop'
+    saveSummaryEl.replaceChildren(loopSummary({ ...pending, note: '' }))
+    saveNoteEl.value = existing?.note ?? ''
+    saveDialog.showModal()
+    saveNoteEl.focus()
+    saveNoteEl.select()
+  })
+
+  $('saveForm').addEventListener('submit', e => {
+    e.preventDefault()
+    if (!pending) return
+    const entry = { ...pending, note: saveNoteEl.value.trim() }
+    const others = loadSaved().filter(item => item.query !== entry.query)
+    const updated = others.length < loadSaved().length
+    storeSaved([entry, ...others])   // saving the same loop again moves it to the top
+    saveDialog.close()
+    renderSaved()
+    say(updated ? 'Updated saved loop.' : 'Saved.')
+  })
+
+  $('saveCancel').addEventListener('click', () => saveDialog.close())
+  // The form fills the dialog, so a click whose target is the dialog itself
+  // landed on the backdrop.
+  saveDialog.addEventListener('click', e => { if (e.target === saveDialog) saveDialog.close() })
+  saveDialog.addEventListener('close', () => { pending = null })
+
+  renderSaved()
+
+  loopBtn.addEventListener('click', () => {
+    if (!ready) { say('The player has not finished loading.', true); return }
+    if (looping) {
+      setLooping(false)
+      player.pauseVideo()
+      say('Stopped.')
+      return
+    }
+    const range = readRange()
+    if (!range) return
+    seekToStart(range.start)
+    player.playVideo()
+    setLooping(true)
+  })
+
+  $('sourceForm').addEventListener('submit', e => {
+    e.preventDefault()
+    if (!ready) { say('The player has not finished loading.', true); return }
+    const id = parseVideoId(videoUrlEl.value)
+    if (!id) { say('That does not look like a YouTube URL or video ID.', true); return }
+    setLooping(false)
+    videoId = id
+    player.cueVideoById(id)
+    player.setPlaybackRate(Number(speedEl.value))
+    syncUrl()
+    say('Loaded. Set a start and end time, then press Loop.')
+  })
+
+  speedEl.addEventListener('change', () => {
+    if (ready) player.setPlaybackRate(Number(speedEl.value))
+    syncUrl()
+  })
+
+  // 'change' fires when you leave the box or press Enter, not on every keystroke.
+  startEl.addEventListener('change', syncUrl)
+  endEl.addEventListener('change', syncUrl)
+
+  $('startNow').addEventListener('click', () => { if (ready) { startEl.value = formatTime(player.getCurrentTime()); syncUrl() } })
+  $('endNow').addEventListener('click', () => { if (ready) { endEl.value = formatTime(player.getCurrentTime()); syncUrl() } })
+
+  function onYouTubeIframeAPIReady() {
+    player = new YT.Player('player', {
+      videoId,
+      playerVars: { playsinline: 1, rel: 0, origin: location.origin },
+      events: {
+        onReady: () => {
+          ready = true
+          player.setPlaybackRate(fillSpeeds(initialSpeed))
+          syncUrl()
+          say('Set a start and end time, then press Loop.')
+        },
+        onStateChange: e => {
+          // A newly loaded video can reset the speed; reapply the chosen one once it plays.
+          if (e.data === YT.PlayerState.PLAYING && player.getPlaybackRate() !== Number(speedEl.value)) {
+            player.setPlaybackRate(Number(speedEl.value))
+          }
+          // If the video reaches its very end while looping, jump back to the start time.
+          if (looping && e.data === YT.PlayerState.ENDED) {
+            const range = readRange()
+            if (range) { seekToStart(range.start); player.playVideo() }
+          }
+        },
+        // Keeps the dropdown in sync if the speed is changed from YouTube's own gear menu.
+        onPlaybackRateChange: e => { speedEl.value = String(e.data); syncUrl() },
+        onError: e => say('YouTube reported player error ' + e.data + '. If you opened this file directly, run `npm start` and use the localhost address instead.', true)
+      }
+    })
+  }
+</script>
+</body>
+</html>
