@@ -91,7 +91,7 @@
   .status.error { color:var(--accent); }
   .status.error .dot { background:var(--accent); }
 
-  /* Saved loops */
+  /* Saved yoops */
   .saved { display:flex; flex-direction:column; gap:10px; min-width:0; }
   #savedList { list-style:none; margin:0 -10px; padding:0; overflow-y:auto; }
   #savedList li { position:relative; display:flex; align-items:center; border-radius:8px; }
@@ -128,7 +128,7 @@
   .dialog-actions button { min-width:96px; }
   .hint { margin:-6px 0 0; font-size:12px; color:var(--faint); }
 
-  /* Desktop: saved loops become a sidebar on the right; the player fills the
+  /* Desktop: saved yoops become a sidebar on the right; the player fills the
      rest of the width, starting from the left edge. */
   @media (min-width: 1000px) {
     body { padding:24px 28px; }
@@ -161,7 +161,7 @@
 <main>
   <header class="app-header">
     <h1>Yoop<span>er</span></h1>
-    <p>Loop any section of a YouTube video at your own speed. Save your favorite loops to practice later.</p>
+    <p>Loop any section of a YouTube video at your own speed. Save your favorite "yoops" to practice later.</p>
     <a class="feedback" href="https://github.com/eagsalazar/yooper/issues/new/choose" target="_blank" rel="noopener" title="Report a bug or suggest a feature on GitHub">
       <!-- Speech bubble icon (Lucide "message-square", ISC license) -->
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
@@ -208,12 +208,12 @@
 
   <section class="saved" aria-labelledby="savedHeading">
     <div class="section-head">
-      <h2 id="savedHeading">Saved loops</h2>
+      <h2 id="savedHeading">Saved yoops</h2>
       <span class="count" id="savedCount">0</span>
       <button type="button" class="icon-btn" id="openSave" title="Save the current loop" aria-label="Save the current loop"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     </div>
     <ul id="savedList"></ul>
-    <p id="savedEmpty">No saved loops yet. Set up a loop and press + to save it.</p>
+    <p id="savedEmpty">No saved yoops yet. Set up a loop and press + to save it.</p>
   </section>
 
   <dialog id="saveDialog" aria-labelledby="saveDialogTitle">
@@ -355,9 +355,9 @@
     markCurrentSaved()
   }
 
-  // --- Saved loops, kept in this browser's localStorage ---
+  // --- Saved yoops, kept in this browser's localStorage ---
   // Each entry: { query, title, start, end, speed, note }. `query` is the
-  // address-bar query string, so each saved loop is just a link to it.
+  // address-bar query string, so each saved yoop is just a link to it.
   const SAVED_KEY = 'youtube-loop:saved'
   const savedListEl = $('savedList'), savedEmptyEl = $('savedEmpty'), savedCountEl = $('savedCount'), saveNoteEl = $('saveNote')
 
@@ -376,7 +376,7 @@
     return node
   }
 
-  // Highlights the saved loop matching what's in the address bar right now.
+  // Highlights the saved yoop matching what's in the address bar right now.
   function markCurrentSaved() {
     const current = location.search.slice(1)
     for (const li of savedListEl.children) li.classList.toggle('current', li.dataset.query === current)
@@ -412,13 +412,13 @@
   // Circular arrow icon (Lucide "rotate-cw", ISC license)
   const REPLACE_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>'
 
-  // Overwrites a saved loop with the current one, keeping its note and its
+  // Overwrites a saved yoop with the current one, keeping its note and its
   // place in the list. If the current loop was also saved separately, that
   // other copy is dropped so it isn't listed twice.
   function replaceSaved(item) {
     const loop = currentLoop()
     if (!loop) return
-    if (loop.query === item.query) { say('That saved loop already matches the current settings.'); return }
+    if (loop.query === item.query) { say('That saved yoop already matches the current settings.'); return }
     const summary = formatTime(loop.start) + ' – ' + formatTime(loop.end) + ' at ' + loop.speed + '×'
     if (!confirm('Replace "' + item.title + '" with the current loop (' + loop.title + ', ' + summary + ')?')) return
     const list = loadSaved()
@@ -427,7 +427,7 @@
       .map(other => other.query === item.query ? { ...loop, note: other.note } : other)
     storeSaved(updated)
     renderSaved()
-    say('Replaced saved loop.')
+    say('Replaced saved yoop.')
   }
 
   function renderSaved() {
@@ -471,7 +471,7 @@
     pending = currentLoop()
     if (!pending) return
     const existing = loadSaved().find(item => item.query === pending.query)
-    saveDialog.querySelector('h2').textContent = existing ? 'Update saved loop' : 'Save loop'
+    saveDialog.querySelector('h2').textContent = existing ? 'Update saved yoop' : 'Save loop'
     saveSummaryEl.replaceChildren(loopSummary({ ...pending, note: '' }))
     saveNoteEl.value = existing?.note ?? ''
     saveDialog.showModal()
@@ -488,7 +488,7 @@
     storeSaved([entry, ...others])   // saving the same loop again moves it to the top
     saveDialog.close()
     renderSaved()
-    say(updated ? 'Updated saved loop.' : 'Saved.')
+    say(updated ? 'Updated saved yoop.' : 'Saved.')
   })
 
   $('saveCancel').addEventListener('click', () => saveDialog.close())
