@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0d0e10">
-<title>Yooper: loop YouTube sections</title>
+<title>Yooper: Loop YouTube sections</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>
   :root {
@@ -92,7 +92,7 @@
   .status.error { color:var(--accent); }
   .status.error .dot { background:var(--accent); }
 
-  /* Saved yoops */
+  /* Saved Yoops */
   .saved { display:flex; flex-direction:column; gap:10px; min-width:0; }
   #savedList { list-style:none; margin:0 -10px; padding:0; overflow-y:auto; }
   #savedList li { position:relative; display:flex; align-items:center; border-radius:8px; }
@@ -128,8 +128,13 @@
   .dialog-actions { display:flex; justify-content:flex-end; gap:8px; }
   .dialog-actions button { min-width:96px; }
   .hint { margin:-6px 0 0; font-size:12px; color:var(--faint); }
+  /* Replace dialog: the saved Yoop above, what it will become below. */
+  .compare { display:flex; flex-direction:column; gap:8px; }
+  .compare-label { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--faint); }
+  .compare-arrow { align-self:center; color:var(--faint); }
+  .loop-summary .tag.changed { background:rgba(255,91,69,0.18); color:var(--accent); }
 
-  /* Desktop: saved yoops become a sidebar on the right; the player fills the
+  /* Desktop: saved Yoops become a sidebar on the right; the player fills the
      rest of the width, starting from the left edge. */
   @media (min-width: 1000px) {
     body { padding:24px 28px; }
@@ -162,7 +167,7 @@
 <main>
   <header class="app-header">
     <h1>Yoop<span>er</span></h1>
-    <p>Loop any section of a YouTube video at your own speed. Save your favorite "yoops" to practice later.</p>
+    <p>Loop any section of a YouTube video at your own speed. Save your favorite "Yoops" to practice later.</p>
     <a class="feedback" href="https://github.com/eagsalazar/yooper/issues/new/choose" target="_blank" rel="noopener" title="Report a bug or suggest a feature on GitHub">
       <!-- Speech bubble icon (Lucide "message-square", ISC license) -->
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
@@ -209,12 +214,12 @@
 
   <section class="saved" aria-labelledby="savedHeading">
     <div class="section-head">
-      <h2 id="savedHeading">Saved yoops</h2>
+      <h2 id="savedHeading">Saved Yoops</h2>
       <span class="count" id="savedCount">0</span>
       <button type="button" class="icon-btn" id="openSave" title="Save the current loop" aria-label="Save the current loop"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     </div>
     <ul id="savedList"></ul>
-    <p id="savedEmpty">No saved yoops yet. Set up a loop and press + to save it.</p>
+    <p id="savedEmpty">No saved Yoops yet. Set up a loop and press + to save it.</p>
   </section>
 
   <dialog id="saveDialog" aria-labelledby="saveDialogTitle">
@@ -230,6 +235,36 @@
         <button type="submit" class="primary">Save</button>
       </div>
       <p class="hint">Press Enter to save, Esc to cancel.</p>
+    </form>
+  </dialog>
+
+  <dialog id="replaceDialog" aria-labelledby="replaceDialogTitle">
+    <form class="dialog-body" id="replaceForm">
+      <h2 id="replaceDialogTitle">Replace saved Yoop?</h2>
+      <div class="compare">
+        <div class="compare-label">Saved</div>
+        <div id="replaceBefore"></div>
+        <svg class="compare-arrow" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2v12M3 9l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="compare-label">Replace with current loop</div>
+        <div id="replaceAfter"></div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="ghost" id="replaceCancel">Cancel</button>
+        <button type="submit" class="primary" id="replaceConfirm">Replace</button>
+      </div>
+      <p class="hint">Press Enter to replace, Esc to cancel.</p>
+    </form>
+  </dialog>
+
+  <dialog id="deleteDialog" aria-labelledby="deleteDialogTitle">
+    <form class="dialog-body" id="deleteForm">
+      <h2 id="deleteDialogTitle">Delete saved Yoop?</h2>
+      <div id="deleteSummary"></div>
+      <div class="dialog-actions">
+        <button type="button" class="ghost" id="deleteCancel">Cancel</button>
+        <button type="submit" class="primary" id="deleteConfirm">Delete</button>
+      </div>
+      <p class="hint">Press Enter to delete, Esc to cancel.</p>
     </form>
   </dialog>
 </main>
@@ -356,9 +391,9 @@
     history.replaceState(null, '', '?' + params)
   }
 
-  // --- Saved yoops, kept in this browser's localStorage ---
+  // --- Saved Yoops, kept in this browser's localStorage ---
   // Each entry: { query, title, start, end, speed, note }. `query` is the
-  // address-bar query string, so each saved yoop is just a link to it.
+  // address-bar query string, so each saved Yoop is just a link to it.
   const SAVED_KEY = 'youtube-loop:saved'
   const savedListEl = $('savedList'), savedEmptyEl = $('savedEmpty'), savedCountEl = $('savedCount'), saveNoteEl = $('saveNote')
 
@@ -377,8 +412,8 @@
     return node
   }
 
-  // The query of the saved yoop that's loaded in the controls, or null once
-  // any control has been edited since it was loaded or saved. That yoop is
+  // The query of the saved Yoop that's loaded in the controls, or null once
+  // any control has been edited since it was loaded or saved. That Yoop is
   // highlighted in the list.
   let activeQuery = null
 
@@ -389,8 +424,9 @@
   function markDirty() { setActive(null) }
 
   // Thumbnail, title, time/speed tags and optional note for one loop. Used by
-  // the saved list and the save dialog.
-  function loopSummary(item) {
+  // the saved list and the save and replace dialogs. Given `before`, tags that
+  // differ from it are highlighted.
+  function loopSummary(item, before) {
     const box = el('div', 'loop-summary')
     const thumb = el('img', 'thumb')
     thumb.alt = ''
@@ -398,7 +434,12 @@
     thumb.src = 'https://i.ytimg.com/vi/' + encodeURIComponent(new URLSearchParams(item.query).get('v') ?? '') + '/mqdefault.jpg'
     const info = el('div', 'info')
     const tags = el('div', 'tags')
-    tags.append(el('span', 'tag', formatTime(item.start) + ' – ' + formatTime(item.end)), el('span', 'tag', item.speed + '×'))
+    const rangeChanged = before && (before.start !== item.start || before.end !== item.end)
+    const speedChanged = before && before.speed !== item.speed
+    tags.append(
+      el('span', rangeChanged ? 'tag changed' : 'tag', formatTime(item.start) + ' – ' + formatTime(item.end)),
+      el('span', speedChanged ? 'tag changed' : 'tag', item.speed + '×'),
+    )
     info.append(el('div', 'title', item.title), tags)
     if (item.note) info.append(el('div', 'note', item.note))
     box.append(thumb, info)
@@ -418,32 +459,75 @@
   // Circular arrow icon (Lucide "rotate-cw", ISC license)
   const REPLACE_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>'
 
-  // Overwrites a saved yoop with the current one, keeping its note and its
-  // place in the list. If the current loop was also saved separately, that
-  // other copy is dropped so it isn't listed twice.
+  // --- Replace dialog: opened by a saved Yoop's replace button. Shows the
+  // saved Yoop and what it will become. Replace has focus, so Enter confirms;
+  // Esc, Cancel or clicking outside closes it. ---
+  const replaceDialog = $('replaceDialog')
+  let replacing = null   // { item, loop } while the dialog is open
+
   function replaceSaved(item) {
     const loop = currentLoop()
     if (!loop) return
-    if (loop.query === item.query) { say('That saved yoop already matches the current settings.'); return }
-    const summary = formatTime(loop.start) + ' – ' + formatTime(loop.end) + ' at ' + loop.speed + '×'
-    if (!confirm('Replace "' + item.title + '" with the current loop (' + loop.title + ', ' + summary + ')?')) return
-    const list = loadSaved()
-    const updated = list
+    if (loop.query === item.query) { say('That saved Yoop already matches the current settings.'); return }
+    replacing = { item, loop }
+    $('replaceBefore').replaceChildren(loopSummary(item))
+    $('replaceAfter').replaceChildren(loopSummary({ ...loop, note: item.note }, item))
+    replaceDialog.showModal()
+    $('replaceConfirm').focus()
+  }
+
+  // Overwrites the saved Yoop with the current loop, keeping its note and its
+  // place in the list. If the current loop was also saved separately, that
+  // other copy is dropped so it isn't listed twice.
+  $('replaceForm').addEventListener('submit', e => {
+    e.preventDefault()
+    if (!replacing) return
+    const { item, loop } = replacing
+    const updated = loadSaved()
       .filter(other => other.query !== loop.query)
       .map(other => other.query === item.query ? { ...loop, note: other.note } : other)
     storeSaved(updated)
+    replaceDialog.close()
     renderSaved()
     setActive(loop.query)
-    say('Replaced saved yoop.')
+    say('Replaced saved Yoop.')
+  })
+
+  $('replaceCancel').addEventListener('click', () => replaceDialog.close())
+  replaceDialog.addEventListener('close', () => { replacing = null })
+
+  // --- Delete dialog: opened by a saved Yoop's × button. Delete has focus, so
+  // Enter confirms; Esc, Cancel or clicking outside closes it. ---
+  const deleteDialog = $('deleteDialog')
+  let deleting = null   // the saved Yoop the open dialog will delete
+
+  function deleteSaved(item) {
+    deleting = item
+    $('deleteSummary').replaceChildren(loopSummary(item))
+    deleteDialog.showModal()
+    $('deleteConfirm').focus()
   }
 
-  // Loads a saved yoop into the controls and starts looping it, without
+  $('deleteForm').addEventListener('submit', e => {
+    e.preventDefault()
+    if (!deleting) return
+    const query = deleting.query
+    storeSaved(loadSaved().filter(other => other.query !== query))
+    deleteDialog.close()
+    renderSaved()
+    say('Deleted saved Yoop.')
+  })
+
+  $('deleteCancel').addEventListener('click', () => deleteDialog.close())
+  deleteDialog.addEventListener('close', () => { deleting = null })
+
+  // Loads a saved Yoop into the controls and starts looping it, without
   // reloading the page. A reload would lose the click, and browsers block
   // autoplay with sound unless it follows a click.
   function playSaved(item) {
     const params = new URLSearchParams(item.query)
     const id = parseVideoId(params.get('v') ?? '')
-    if (!id) { say('That saved yoop has no valid video.', true); return }
+    if (!id) { say('That saved Yoop has no valid video.', true); return }
     startEl.value = formatTime(item.start)
     endEl.value = formatTime(item.end)
     videoUrlEl.value = 'https://www.youtube.com/watch?v=' + id
@@ -499,10 +583,7 @@
       del.type = 'button'
       del.title = 'Delete'
       del.setAttribute('aria-label', 'Delete ' + item.title)
-      del.addEventListener('click', () => {
-        storeSaved(loadSaved().filter(other => other.query !== item.query))
-        renderSaved()
-      })
+      del.addEventListener('click', () => deleteSaved(item))
       const actions = el('div', 'actions')
       actions.append(replace, del)
       li.append(link, actions)
@@ -520,7 +601,7 @@
     pending = currentLoop()
     if (!pending) return
     const existing = loadSaved().find(item => item.query === pending.query)
-    saveDialog.querySelector('h2').textContent = existing ? 'Update saved yoop' : 'Save loop'
+    saveDialog.querySelector('h2').textContent = existing ? 'Update saved Yoop' : 'Save loop'
     saveSummaryEl.replaceChildren(loopSummary({ ...pending, note: '' }))
     saveNoteEl.value = existing?.note ?? ''
     saveDialog.showModal()
@@ -538,14 +619,18 @@
     saveDialog.close()
     renderSaved()
     setActive(entry.query)
-    say(updated ? 'Updated saved yoop.' : 'Saved.')
+    say(updated ? 'Updated saved Yoop.' : 'Saved.')
   })
 
   $('saveCancel').addEventListener('click', () => saveDialog.close())
-  // The form fills the dialog, so a click whose target is the dialog itself
-  // landed on the backdrop.
-  saveDialog.addEventListener('click', e => { if (e.target === saveDialog) saveDialog.close() })
   saveDialog.addEventListener('close', () => { pending = null })
+
+  // Each form fills its dialog, so a click whose target is the dialog itself
+  // landed on the backdrop.
+  const dialogs = [saveDialog, replaceDialog, deleteDialog]
+  for (const dialog of dialogs) {
+    dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close() })
+  }
 
   renderSaved()
 
@@ -563,9 +648,9 @@
   })
 
   // Space plays/pauses, resuming where you left off. Skipped while typing in a
-  // box, on a focused button (Space already presses it), or with the dialog open.
+  // box, on a focused button (Space already presses it), or with a dialog open.
   document.addEventListener('keydown', e => {
-    if (e.code !== 'Space' || !ready || saveDialog.open) return
+    if (e.code !== 'Space' || !ready || dialogs.some(dialog => dialog.open)) return
     if (e.target.closest('input, select, textarea, button, a')) return
     e.preventDefault()
     if (player.getPlayerState() === YT.PlayerState.PLAYING) player.pauseVideo()
@@ -592,7 +677,7 @@
     markDirty()
   })
 
-  // Any keystroke in a box un-highlights the loaded saved yoop. The address bar
+  // Any keystroke in a box un-highlights the loaded saved Yoop. The address bar
   // only updates on 'change', which fires when you leave the box or press Enter.
   for (const box of [videoUrlEl, startEl, endEl]) box.addEventListener('input', markDirty)
   startEl.addEventListener('change', syncUrl)
@@ -616,7 +701,7 @@
           ready = true
           player.setPlaybackRate(fillSpeeds(initialSpeed))
           syncUrl()
-          // Opening a saved yoop's link highlights it.
+          // Opening a saved Yoop's link highlights it.
           const current = location.search.slice(1)
           if (loadSaved().some(item => item.query === current)) setActive(current)
           say('Set a start and end time, then press Loop.')
