@@ -448,6 +448,11 @@
     endEl.value = formatTime(item.end)
     videoUrlEl.value = 'https://www.youtube.com/watch?v=' + id
     if (id !== videoId) {
+      // Stop the loop timer while the new video loads. Otherwise tick() reads
+      // the half-loaded video's time, sees it outside the range, and seeks
+      // every few hundred ms, which restarts buffering each time.
+      setLooping(false)
+      say('Loading…')
       // The new video resets the speed to 1× while it loads, and its speed list
       // isn't known yet. Show the saved speed for now; onStateChange applies it
       // once the video plays.
