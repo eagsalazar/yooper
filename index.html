@@ -430,6 +430,30 @@
     say('Replaced saved yoop.')
   }
 
+  // Loads a saved yoop into the controls and starts looping it, without
+  // reloading the page. A reload would lose the click, and browsers block
+  // autoplay with sound unless it follows a click.
+  function playSaved(item) {
+    const params = new URLSearchParams(item.query)
+    const id = parseVideoId(params.get('v') ?? '')
+    if (!id) { say('That saved yoop has no valid video.', true); return }
+    startEl.value = formatTime(item.start)
+    endEl.value = formatTime(item.end)
+    videoUrlEl.value = 'https://www.youtube.com/watch?v=' + id
+    if (id !== videoId) {
+      videoId = id
+      player.loadVideoById({ videoId: id, startSeconds: item.start })
+      seekedAt = performance.now()
+      lastReported = -1
+    } else {
+      seekToStart(item.start)
+      player.playVideo()
+    }
+    // onStateChange turns looping on once playback starts and reapplies this speed.
+    player.setPlaybackRate(fillSpeeds(item.speed))
+    syncUrl()
+  }
+
   function renderSaved() {
     const list = loadSaved()
     savedEmptyEl.hidden = list.length > 0
@@ -440,6 +464,12 @@
       const link = el('a', 'item')
       link.href = '?' + item.query
       link.append(loopSummary(item))
+      link.addEventListener('click', e => {
+        // Leave Cmd/Ctrl/Shift/middle clicks alone so "open in new tab" still works.
+        if (!ready || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+        e.preventDefault()
+        playSaved(item)
+      })
       const replace = el('button', 'replace')
       replace.type = 'button'
       replace.title = 'Replace with the current loop'
