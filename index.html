@@ -239,6 +239,7 @@
   const videoUrlEl = $('videoUrl'), startEl = $('start'), endEl = $('end'), speedEl = $('speed')
   const loopBtn = $('loopBtn'), statusEl = $('status'), statusTextEl = $('statusText')
   let player = null, ready = false, looping = false, timer = null
+  let pendingSpeed = null   // speed to apply once a newly loaded video starts playing
   let lastReported = -1, reportedAt = 0, seekedAt = 0
 
   // How often the loop checks the playback position, and how long to wait after
@@ -352,7 +353,6 @@
     }
     params.set('speed', speedEl.value)
     history.replaceState(null, '', '?' + params)
-    markCurrentSaved()
   }
 
   // --- Saved yoops, kept in this browser's localStorage ---
@@ -376,11 +376,16 @@
     return node
   }
 
-  // Highlights the saved yoop matching what's in the address bar right now.
-  function markCurrentSaved() {
-    const current = location.search.slice(1)
-    for (const li of savedListEl.children) li.classList.toggle('current', li.dataset.query === current)
+  // The query of the saved yoop that's loaded in the controls, or null once
+  // any control has been edited since it was loaded or saved. That yoop is
+  // highlighted in the list.
+  let activeQuery = null
+
+  function setActive(query) {
+    activeQuery = query
+    for (const li of savedListEl.children) li.classList.toggle('current', li.dataset.query === activeQuery)
   }
+  function markDirty() { setActive(null) }
 
   // Thumbnail, title, time/speed tags and optional note for one loop. Used by
   // the saved list and the save dialog.
@@ -427,6 +432,7 @@
       .map(other => other.query === item.query ? { ...loop, note: other.note } : other)
     storeSaved(updated)
     renderSaved()
+    setActive(loop.query)
     say('Replaced saved yoop.')
   }
 
@@ -441,17 +447,24 @@
     endEl.value = formatTime(item.end)
     videoUrlEl.value = 'https://www.youtube.com/watch?v=' + id
     if (id !== videoId) {
+      // The new video resets the speed to 1× while it loads, and its speed list
+      // isn't known yet. Show the saved speed for now; onStateChange applies it
+      // once the video plays.
       videoId = id
+      pendingSpeed = item.speed
+      speedEl.replaceChildren(new Option(item.speed + '×', item.speed, true, true))
       player.loadVideoById({ videoId: id, startSeconds: item.start })
       seekedAt = performance.now()
       lastReported = -1
     } else {
+      pendingSpeed = null
+      player.setPlaybackRate(fillSpeeds(item.speed))
       seekToStart(item.start)
       player.playVideo()
     }
-    // onStateChange turns looping on once playback starts and reapplies this speed.
-    player.setPlaybackRate(fillSpeeds(item.speed))
+    // onStateChange turns looping on once playback starts.
     syncUrl()
+    setActive(item.query)
   }
 
   function renderSaved() {
@@ -489,7 +502,7 @@
       li.append(link, actions)
       return li
     }))
-    markCurrentSaved()
+    setActive(activeQuery)
   }
 
   // --- Save dialog: opened by the + button. The note box has focus, so Enter
@@ -518,6 +531,7 @@
     storeSaved([entry, ...others])   // saving the same loop again moves it to the top
     saveDialog.close()
     renderSaved()
+    setActive(entry.query)
     say(updated ? 'Updated saved yoop.' : 'Saved.')
   })
 
@@ -559,23 +573,33 @@
     if (!id) { say('That does not look like a YouTube URL or video ID.', true); return }
     setLooping(false)
     videoId = id
+    pendingSpeed = Number(speedEl.value)
     player.cueVideoById(id)
-    player.setPlaybackRate(Number(speedEl.value))
     syncUrl()
+    markDirty()
     say('Loaded. Set a start and end time, then press Loop.')
   })
 
   speedEl.addEventListener('change', () => {
     if (ready) player.setPlaybackRate(Number(speedEl.value))
     syncUrl()
+    markDirty()
   })
 
-  // 'change' fires when you leave the box or press Enter, not on every keystroke.
+  // Any keystroke in a box un-highlights the loaded saved yoop. The address bar
+  // only updates on 'change', which fires when you leave the box or press Enter.
+  for (const box of [videoUrlEl, startEl, endEl]) box.addEventListener('input', markDirty)
   startEl.addEventListener('change', syncUrl)
   endEl.addEventListener('change', syncUrl)
 
-  $('startNow').addEventListener('click', () => { if (ready) { startEl.value = formatTime(player.getCurrentTime()); syncUrl() } })
-  $('endNow').addEventListener('click', () => { if (ready) { endEl.value = formatTime(player.getCurrentTime()); syncUrl() } })
+  function setFromNow(box) {
+    if (!ready) return
+    box.value = formatTime(player.getCurrentTime())
+    syncUrl()
+    markDirty()
+  }
+  $('startNow').addEventListener('click', () => setFromNow(startEl))
+  $('endNow').addEventListener('click', () => setFromNow(endEl))
 
   function onYouTubeIframeAPIReady() {
     player = new YT.Player('player', {
@@ -586,11 +610,20 @@
           ready = true
           player.setPlaybackRate(fillSpeeds(initialSpeed))
           syncUrl()
+          // Opening a saved yoop's link highlights it.
+          const current = location.search.slice(1)
+          if (loadSaved().some(item => item.query === current)) setActive(current)
           say('Set a start and end time, then press Loop.')
         },
         onStateChange: e => {
-          // A newly loaded video can reset the speed; reapply the chosen one once it plays.
-          if (e.data === YT.PlayerState.PLAYING && player.getPlaybackRate() !== Number(speedEl.value)) {
+          // A newly loaded video can reset the speed; reapply the chosen one once
+          // it plays, now that its list of speeds is known.
+          if (e.data === YT.PlayerState.PLAYING && pendingSpeed !== null) {
+            const wanted = pendingSpeed
+            pendingSpeed = null
+            player.setPlaybackRate(fillSpeeds(wanted))
+            syncUrl()
+          } else if (e.data === YT.PlayerState.PLAYING && player.getPlaybackRate() !== Number(speedEl.value)) {
             player.setPlaybackRate(Number(speedEl.value))
           }
           if (e.data === YT.PlayerState.PLAYING && !looping) setLooping(true)
@@ -601,8 +634,14 @@
             if (range) { seekToStart(range.start); player.playVideo() }
           }
         },
-        // Keeps the dropdown in sync if the speed is changed from YouTube's own gear menu.
-        onPlaybackRateChange: e => { speedEl.value = String(e.data); syncUrl() },
+        // Keeps the dropdown in sync if the speed is changed from YouTube's own
+        // gear menu. Ignores the reset to 1× while a new video loads.
+        onPlaybackRateChange: e => {
+          if (pendingSpeed !== null || e.data === Number(speedEl.value)) return
+          speedEl.value = String(e.data)
+          syncUrl()
+          markDirty()
+        },
         onError: e => say('YouTube reported player error ' + e.data + '. If you opened this file directly, run `npm start` and use the localhost address instead.', true)
       }
     })
