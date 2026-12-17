@@ -1,0 +1,29 @@
+name: Bug report
+description: Something isn't working the way it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: loop-url
+    attributes:
+      label: Link to the loop
+      description: Copy the address from your browser's address bar. It includes the video, times and speed, so we can reproduce exactly what you saw.
+      placeholder: https://eagsalazar.github.io/yooper/?v=...&start=...&end=...&speed=...
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: e.g. Chrome on a Mac, Safari on an iPhone
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots, error messages from the status line, etc.
