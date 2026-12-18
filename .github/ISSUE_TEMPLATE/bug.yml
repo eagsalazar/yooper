@@ -14,7 +14,7 @@ body:
     attributes:
       label: Link to the loop
       description: Copy the address from your browser's address bar. It includes the video, times and speed, so we can reproduce exactly what you saw.
-      placeholder: https://eagsalazar.github.io/yooper/?v=...&start=...&end=...&speed=...
+      placeholder: https://yooper.studio/?v=...&start=...&end=...&speed=...
   - type: input
     id: browser
     attributes:
