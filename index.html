@@ -282,6 +282,7 @@
   // a seek before checking again (the player's reported time lags behind a seek).
   const TICK_MS = 20
   const SEEK_SETTLE_MS = 300
+  const STEP_S = 1 / 30               // comma/period step: about one frame at 30 fps
 
   // Accepts "90", "90.5", "1:30", "1:30.5" or "1:02:03". Returns seconds, or NaN.
   function parseTime(text) {
@@ -647,14 +648,30 @@
     setLooping(true)
   })
 
-  // Space plays/pauses, resuming where you left off. Skipped while typing in a
-  // box, on a focused button (Space already presses it), or with a dialog open.
+  // Space plays/pauses, resuming where you left off. Comma and period pause and
+  // step back or forward a moment, like YouTube's frame step (which the embed
+  // lacks). Skipped while typing in a box, on a focused button (Space already
+  // presses it), or with a dialog open.
+  // getCurrentTime lags behind seekTo, so quick repeated steps build on where
+  // the last step landed. If the player is somewhere else entirely (it played,
+  // or was scrubbed), start from there instead.
+  let stepCursor = null
   document.addEventListener('keydown', e => {
-    if (e.code !== 'Space' || !ready || dialogs.some(dialog => dialog.open)) return
+    if (!ready || dialogs.some(dialog => dialog.open)) return
     if (e.target.closest('input, select, textarea, button, a')) return
-    e.preventDefault()
-    if (player.getPlayerState() === YT.PlayerState.PLAYING) player.pauseVideo()
-    else player.playVideo()
+    if (e.code === 'Space') {
+      e.preventDefault()
+      if (player.getPlayerState() === YT.PlayerState.PLAYING) player.pauseVideo()
+      else player.playVideo()
+    } else if (e.key === ',' || e.key === '.') {
+      e.preventDefault()
+      if (player.getPlayerState() === YT.PlayerState.PLAYING) player.pauseVideo()
+      const reported = player.getCurrentTime()
+      const from = stepCursor !== null && Math.abs(reported - stepCursor) < 1 ? stepCursor : reported
+      stepCursor = Math.max(0, from + (e.key === '.' ? STEP_S : -STEP_S))
+      player.seekTo(stepCursor, true)
+      say('Paused at ' + formatTime(stepCursor) + '.')
+    }
   })
 
   $('sourceForm').addEventListener('submit', e => {
