@@ -136,12 +136,34 @@
   .compare-label { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--faint); }
   .compare-arrow { align-self:center; color:var(--faint); }
   .loop-summary .tag.changed { background:rgba(255,91,69,0.18); color:var(--accent); }
-  /* Help dialog */
-  .help-intro { margin:0; }
-  .help-list { margin:0; padding-left:20px; display:flex; flex-direction:column; gap:6px; font-size:14px; color:var(--muted); }
-  .help-keys { display:grid; grid-template-columns:auto 1fr; gap:8px 14px; align-items:center; margin:0; font-size:14px; }
-  .help-keys dt { display:flex; gap:4px; }
-  .help-keys dd { margin:0; color:var(--muted); }
+  /* Welcome / help dialog: the first thing a new visitor sees, so it carries
+     the brand: the wordmark, an accent glow, and numbered accent steps. */
+  #helpDialog { width:min(480px, calc(100vw - 24px)); overflow:hidden; }
+  #helpDialog[open] { animation:welcome-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  @keyframes welcome-in { from { opacity:0; transform:translateY(10px) scale(0.97); } }
+  @media (prefers-reduced-motion: reduce) { #helpDialog[open] { animation:none; } }
+  .welcome-hero {
+    padding:36px 28px 30px; text-align:center; border-bottom:1px solid var(--line);
+    background:radial-gradient(120% 130% at 50% 0%, rgba(255,91,69,0.32), rgba(255,91,69,0.07) 55%, transparent 80%), var(--bg);
+  }
+  .welcome-hero h2 { margin:0; font-size:38px; font-weight:800; letter-spacing:-0.02em; line-height:1.05; }
+  .welcome-hero h2 .accent { color:var(--accent); }
+  .welcome-eyebrow { display:block; margin-bottom:6px; font-size:12px; font-weight:700; letter-spacing:0.16em; text-transform:uppercase; color:var(--muted); }
+  .welcome-hero p { margin:14px auto 0; max-width:34ch; font-size:15px; color:var(--muted); }
+  .welcome-steps { list-style:none; counter-reset:step; display:flex; flex-direction:column; gap:16px; margin:0; padding:0; }
+  .welcome-steps li { counter-increment:step; display:flex; gap:14px; font-size:14px; line-height:1.55; color:var(--muted); }
+  .welcome-steps li::before {
+    content:counter(step); flex:none; display:grid; place-items:center; width:26px; height:26px; margin-top:-1px; border-radius:50%;
+    background:rgba(255,91,69,0.15); color:var(--accent); font-size:13px; font-weight:800;
+  }
+  .welcome-steps strong { color:var(--fg); }
+  .chip { display:inline-grid; place-items:center; width:22px; height:22px; margin:0 1px; border-radius:50%; vertical-align:-6px; background:var(--field); color:var(--fg); font-weight:700; line-height:1; }
+  .help-keys { display:flex; flex-wrap:wrap; justify-content:center; gap:10px 20px; padding-top:20px; border-top:1px solid var(--line); font-size:13px; color:var(--faint); }
+  .help-keys kbd { margin-right:2px; }
+  #helpDialog .dialog-body { gap:22px; padding:26px 28px 28px; }
+  #helpDialog .dialog-actions button { flex:1; padding:13px; font-size:16px; }
+  /* Touch screens rarely have a keyboard, so skip the shortcuts there. */
+  @media (hover: none) and (pointer: coarse) { .help-keys { display:none; } }
   kbd { display:inline-block; min-width:24px; padding:2px 7px; border:1px solid var(--line-strong); border-bottom-width:2px; border-radius:6px; background:var(--field); font:600 13px/1.4 system-ui, sans-serif; text-align:center; color:var(--fg); }
 
   /* Desktop: saved Yoops become a sidebar on the right; the player fills the
@@ -283,21 +305,26 @@
   </dialog>
 
   <dialog id="helpDialog" aria-labelledby="helpDialogTitle">
-    <form class="dialog-body" method="dialog">
-      <h2 id="helpDialogTitle">How to use Yooper</h2>
-      <p class="help-intro">Paste a YouTube link, set where the loop starts and ends, and press Loop.</p>
-      <ul class="help-list">
-        <li>The pin buttons set Start or End to the current playback position.</li>
-        <li>Press + to save a loop, and click a saved Yoop to loop it again.</li>
-        <li>The address bar always holds your loop, so you can bookmark or share it.</li>
-      </ul>
-      <dl class="help-keys">
-        <dt><kbd>Space</kbd></dt><dd>Play or pause</dd>
-        <dt><kbd>,</kbd> <kbd>.</kbd></dt><dd>Step back or forward a frame</dd>
-        <dt><kbd>?</kbd></dt><dd>Show this help</dd>
-      </dl>
-      <div class="dialog-actions">
-        <button type="submit" class="primary">Got it</button>
+    <form method="dialog">
+      <div class="welcome-hero">
+        <h2 id="helpDialogTitle"><span class="welcome-eyebrow">Welcome to</span> Yoop<span class="accent">er</span></h2>
+        <p>Loop any part of a YouTube video, at any speed, as many times as it takes.</p>
+      </div>
+      <div class="dialog-body">
+        <ol class="welcome-steps">
+          <li><span><strong>Paste a YouTube link</strong> and press Load.</span></li>
+          <li><span><strong>Set Start and End.</strong> Type a time, or press <span class="chip" aria-label="the pin button"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></span> to grab the moment that's playing.</span></li>
+          <li><span><strong>Press Loop</strong> and practice. Slow it down with Speed.</span></li>
+          <li><span><strong>Save it as a Yoop</strong> with <span class="chip" aria-label="the plus button">+</span> and it waits in Saved Yoops for next time.</span></li>
+        </ol>
+        <div class="help-keys">
+          <span><kbd>Space</kbd> play / pause</span>
+          <span><kbd>,</kbd> <kbd>.</kbd> step a frame</span>
+          <span><kbd>?</kbd> this guide</span>
+        </div>
+        <div class="dialog-actions">
+          <button type="submit" class="primary">Let's loop</button>
+        </div>
       </div>
     </form>
   </dialog>
