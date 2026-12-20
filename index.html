@@ -64,7 +64,19 @@
   /* Video source + player */
   .stage { display:flex; flex-direction:column; gap:12px; min-width:0; }
   .source { display:flex; gap:8px; }
-  .source input { flex:1; width:auto; min-width:0; font-size:15px; }
+  .url-box { flex:1; display:flex; align-items:center; gap:10px; height:44px; padding-left:13px; background:var(--field); border:1px solid transparent; border-radius:8px; color:var(--faint); cursor:text; }
+  .url-box:hover { background:var(--field-hover); }
+  .url-box:focus-within { border-color:var(--accent); background:var(--field); color:var(--muted); }
+  .url-box svg { flex:none; display:block; }
+  .url-box input, .url-box input:hover, .url-box input:focus { flex:1; width:auto; min-width:0; height:100%; padding:0 12px 0 0; font-size:15px; background:transparent; border:0; }
+  /* Loop track: a thin bar under the video. The whole bar is the video, the
+     tinted part is the loop, the solid part is how far into the loop playback
+     is, and the white tick is the playhead. */
+  .track { position:relative; height:12px; margin:-2px 1px 0; }
+  .track-rail { position:absolute; left:0; right:0; top:4px; height:4px; border-radius:2px; background:var(--field); }
+  .track-range { position:absolute; top:0; bottom:0; min-width:3px; border-radius:2px; background:rgba(255,91,69,0.38); overflow:hidden; }
+  .track-played { position:absolute; left:0; top:0; bottom:0; background:var(--accent); }
+  .track-head { position:absolute; top:-4px; width:2px; height:12px; margin-left:-1px; border-radius:1px; background:var(--fg); box-shadow:0 0 0 2px var(--bg); }
   .video { position:relative; aspect-ratio:16/9; background:#000; border-radius:var(--radius); overflow:hidden; box-shadow:0 10px 40px rgba(0,0,0,0.5); }
   .video iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
 
@@ -82,11 +94,21 @@
 
   /* Loop controls */
   .controls-area { display:flex; flex-direction:column; gap:14px; margin-top:6px; }
-  .controls { display:flex; flex-wrap:wrap; align-items:flex-end; gap:16px 32px; }
+  .controls { display:flex; flex-wrap:wrap; align-items:flex-end; gap:16px 20px; }
   .field { display:flex; flex-direction:column; gap:6px; }
-  .row { display:flex; gap:6px; }
-  #loopBtn { min-width:140px; padding:10px 22px; font-size:17px; letter-spacing:0.02em; }
-  #loopBtn[aria-pressed="true"] { background:transparent; color:var(--accent); border:2px solid var(--accent); }
+  /* Every control in the row is the same 44px height. */
+  .controls select { height:44px; min-width:76px; }
+  /* A time box with its pin button tucked inside the right edge, so the pair
+     reads as one control. */
+  .time { display:flex; align-items:center; width:150px; height:44px; background:var(--field); border:1px solid transparent; border-radius:8px; }
+  .time:hover { background:var(--field-hover); }
+  .time:focus-within { border-color:var(--accent); background:var(--field); }
+  .time input, .time input:hover, .time input:focus { flex:1; width:auto; min-width:0; height:100%; padding:0 0 0 12px; background:transparent; border:0; }
+  .time .pin-btn { width:36px; height:34px; margin-right:4px; border-radius:6px; background:transparent; color:var(--muted); }
+  .time .pin-btn:hover { background:var(--line-strong); color:var(--fg); }
+  .loop-actions { display:flex; gap:8px; }
+  #loopBtn { height:44px; min-width:140px; padding:0 22px; font-size:17px; letter-spacing:0.02em; }
+  #loopBtn[aria-pressed="true"] { background:transparent; color:var(--accent); border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
 
   .status { display:flex; align-items:center; gap:10px; min-height:40px; padding:9px 12px; border-radius:8px; background:var(--panel); font-size:14px; color:var(--muted); font-variant-numeric:tabular-nums; }
   .status .dot { flex:none; width:9px; height:9px; border-radius:50%; background:var(--faint); }
@@ -135,6 +157,7 @@
   .compare { display:flex; flex-direction:column; gap:8px; }
   .compare-label { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--faint); }
   .compare-arrow { align-self:center; color:var(--faint); }
+  #saveCompare { margin-bottom:-8px; }
   .loop-summary .tag.changed { background:rgba(255,91,69,0.18); color:var(--accent); }
   /* Welcome / help dialog: the first thing a new visitor sees, so it carries
      the brand: the wordmark, an accent glow, and numbered accent steps. */
@@ -175,18 +198,51 @@
     .saved { position:sticky; top:24px; max-height:calc(100vh - 48px); }
   }
 
+  /* Below the sidebar breakpoint, saved Yoops live in a menu drawer that
+     slides in from the left, opened by the ☰ button before the wordmark. The
+     drawer also holds Help and Feedback, which leave the header. */
+  [hidden] { display:none !important; }
+  .menu-btn { align-self:center; display:grid; place-items:center; width:36px; height:36px; margin:0 -4px 0 -8px; padding:0; border-radius:8px; background:transparent; color:var(--fg); }
+  .menu-btn:hover { background:var(--field); }
+  .menu-btn svg { display:block; }
+  .save-btn { display:grid; place-items:center; flex:none; width:44px; height:44px; padding:0; color:var(--fg); }
+  .save-btn svg { display:block; }
+  @media (min-width: 1000px) { .narrow-only { display:none !important; } }
+  @media (max-width: 999px) {
+    .wide-only { display:none !important; }
+    .saved {
+      position:fixed; z-index:20; top:0; left:0; bottom:0; width:min(380px, 88vw);
+      padding:18px 16px calc(14px + env(safe-area-inset-bottom)) 18px;
+      background:var(--panel); border-right:1px solid var(--line-strong); box-shadow:24px 0 80px rgba(0,0,0,0.5);
+      transform:translateX(-100%); visibility:hidden;
+      transition:transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 0.28s;
+    }
+    #savedList { flex:1; min-height:0; margin:0 -8px; }
+    .section-head .icon-btn { width:36px; height:36px; }
+    .drawer-foot { display:flex; flex-direction:column; align-items:flex-start; gap:2px; margin-top:auto; padding-top:12px; border-top:1px solid var(--line); }
+    .drawer-foot .feedback { margin-left:-10px; border:0; background:transparent; }
+    .drawer-foot .feedback:hover { background:var(--field); }
+    .drawer-scrim {
+      position:fixed; inset:0; z-index:19; background:rgba(0,0,0,0.6); backdrop-filter:blur(2px);
+      opacity:0; visibility:hidden; transition:opacity 0.28s, visibility 0s 0.28s;
+    }
+    body.drawer-open { overflow:hidden; }
+    body.drawer-open .saved { transform:none; visibility:visible; transition:transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+    body.drawer-open .drawer-scrim { opacity:1; visibility:visible; transition:opacity 0.28s; }
+  }
+  @media (prefers-reduced-motion: reduce) { .saved, .drawer-scrim { transition:none !important; } }
+
   /* Phones: full-width controls with comfortable touch targets. */
   @media (max-width: 599px) {
     body { padding:14px 12px 24px; }
     main { gap:16px; }
-    .saved { margin-top:20px; }
     .app-header p { display:none; }
     .video { border-radius:8px; }
-    .controls { gap:14px 16px; }
-    .controls .field:has(.row) { flex-basis:100%; }
-    .controls .row input { flex:1; width:auto; min-width:0; }
-    .controls .field:has(#speed) { flex:0 0 auto; }
-    #loopBtn { flex:1; }
+    .controls { gap:14px 12px; }
+    .controls .field:has(.time) { flex:1 1 calc(50% - 6px); min-width:0; }
+    .time { width:auto; }
+    .loop-actions { flex:1; }
+    #loopBtn { flex:1; min-width:0; }
     .icon-btn { width:38px; height:38px; }
     .loop-summary .thumb { width:84px; }
     #savedList .actions { margin:4px 2px 0 0; }
@@ -198,14 +254,18 @@
 <body>
 <main>
   <header class="app-header">
+    <button type="button" class="menu-btn narrow-only" id="openMenu" aria-controls="saved" aria-expanded="false" title="Saved Yoops, help and feedback" aria-label="Menu">
+      <!-- Menu icon (Lucide "menu", ISC license) -->
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
     <h1>Yoop<span>er</span></h1>
     <p>Loop any section of a YouTube video at your own speed. Save your favorite "Yoops" to practice later.</p>
-    <a class="feedback" href="https://github.com/eagsalazar/yooper/issues/new/choose" target="_blank" rel="noopener" title="Report a bug or suggest a feature on GitHub">
+    <a class="feedback wide-only" href="https://github.com/eagsalazar/yooper/issues/new/choose" target="_blank" rel="noopener" title="Report a bug or suggest a feature on GitHub">
       <!-- Speech bubble icon (Lucide "message-square", ISC license) -->
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
       Feedback
     </a>
-    <button type="button" class="help-btn" id="openHelp" title="Help and keyboard shortcuts (?)" aria-label="Help and keyboard shortcuts">
+    <button type="button" class="help-btn wide-only" id="openHelp" title="Help and keyboard shortcuts (?)" aria-label="Help and keyboard shortcuts">
       <!-- Question mark icon (Lucide "circle-help", ISC license) -->
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
     </button>
@@ -213,54 +273,85 @@
 
   <div class="stage">
     <form class="source" id="sourceForm">
-      <label for="videoUrl" hidden>YouTube URL or video ID</label>
-      <input id="videoUrl" placeholder="Paste a YouTube URL or video ID" autocomplete="off" spellcheck="false">
-      <button type="submit" class="ghost">Load</button>
+      <label class="url-box">
+        <!-- Link icon (Lucide "link", ISC license) -->
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        <input id="videoUrl" aria-label="YouTube URL or video ID" placeholder="Paste a YouTube URL or video ID" autocomplete="off" spellcheck="false">
+      </label>
     </form>
 
     <div class="video">
       <div id="player"></div>
+    </div>
+    <!-- Where the loop sits in the whole video, and the playhead. Drawn by drawTrack(). -->
+    <div class="track" id="track" aria-hidden="true" style="visibility:hidden">
+      <div class="track-rail">
+        <div class="track-range" id="trackRange"><div class="track-played" id="trackPlayed"></div></div>
+        <div class="track-head" id="trackHead"></div>
+      </div>
     </div>
 
     <div class="controls-area">
       <div class="controls">
         <div class="field">
           <label for="start">Start</label>
-          <div class="row">
+          <div class="time">
             <input id="start" value="0:00" inputmode="text" autocomplete="off">
-            <button class="ghost pin-btn" id="startNow" type="button" title="Set start to the current playback position" aria-label="Set start to the current playback position"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></button>
+            <button class="pin-btn" id="startNow" type="button" title="Set start to the current playback position" aria-label="Set start to the current playback position"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></button>
           </div>
         </div>
         <div class="field">
           <label for="end">End</label>
-          <div class="row">
+          <div class="time">
             <input id="end" value="0:10" inputmode="text" autocomplete="off">
-            <button class="ghost pin-btn" id="endNow" type="button" title="Set end to the current playback position" aria-label="Set end to the current playback position"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></button>
+            <button class="pin-btn" id="endNow" type="button" title="Set end to the current playback position" aria-label="Set end to the current playback position"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></button>
           </div>
         </div>
         <div class="field">
           <label for="speed">Speed</label>
           <select id="speed" disabled><option value="1">1×</option></select>
         </div>
-        <button id="loopBtn" class="primary" type="button" aria-pressed="false">Loop</button>
+        <div class="loop-actions">
+          <button id="loopBtn" class="primary" type="button" aria-pressed="false">Loop</button>
+          <button id="saveBtn" class="save-btn" type="button" title="Save as a Yoop" aria-label="Save as a Yoop"><!-- Save icon (Lucide "save", ISC license) --><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg></button>
+        </div>
       </div>
       <div id="status" class="status" role="status"><span class="dot"></span><span id="statusText">Loading player...</span></div>
     </div>
   </div>
 
-  <section class="saved" aria-labelledby="savedHeading">
+  <section class="saved" id="saved" aria-labelledby="savedHeading">
     <div class="section-head">
       <h2 id="savedHeading">Saved Yoops</h2>
       <span class="count" id="savedCount">0</span>
-      <button type="button" class="icon-btn" id="openSave" title="Save the current loop" aria-label="Save the current loop"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <button type="button" class="icon-btn narrow-only" id="closeSaved" title="Close" aria-label="Close saved Yoops"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     </div>
     <ul id="savedList"></ul>
-    <p id="savedEmpty">No saved Yoops yet. Set up a loop and press + to save it.</p>
+    <p id="savedEmpty">No saved Yoops yet. Set up a loop and press the save button next to Loop to keep it.</p>
+    <div class="drawer-foot narrow-only">
+      <button type="button" class="feedback" id="menuHelp">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+        Help
+      </button>
+      <a class="feedback" href="https://github.com/eagsalazar/yooper/issues/new/choose" target="_blank" rel="noopener" title="Report a bug or suggest a feature on GitHub">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Feedback
+      </a>
+    </div>
   </section>
+  <div class="drawer-scrim narrow-only" id="drawerScrim"></div>
 
   <dialog id="saveDialog" aria-labelledby="saveDialogTitle">
     <form class="dialog-body" id="saveForm">
       <h2 id="saveDialogTitle">Save loop</h2>
+      <!-- Shown when the loop started from a saved Yoop: that Yoop, then what
+           Update would turn it into. -->
+      <div class="compare" id="saveCompare" hidden>
+        <div class="compare-label">Saved Yoop</div>
+        <div id="saveBefore"></div>
+        <svg class="compare-arrow" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2v12M3 9l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="compare-label">Current loop</div>
+      </div>
       <div id="saveSummary"></div>
       <div class="field">
         <label for="saveNote">Note <span>(optional)</span></label>
@@ -268,9 +359,10 @@
       </div>
       <div class="dialog-actions">
         <button type="button" class="ghost" id="saveCancel">Cancel</button>
-        <button type="submit" class="primary">Save</button>
+        <button type="button" class="ghost" id="saveCopy" hidden>Save copy</button>
+        <button type="submit" class="primary" id="saveConfirm">Save</button>
       </div>
-      <p class="hint">Press Enter to save, Esc to cancel.</p>
+      <p class="hint" id="saveHint">Press Enter to save, Esc to cancel.</p>
     </form>
   </dialog>
 
@@ -315,7 +407,7 @@
           <li><span><strong>Paste a YouTube link</strong> and press Load.</span></li>
           <li><span><strong>Set Start and End.</strong> Type a time, or press <span class="chip" aria-label="the pin button"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></span> to grab the moment that's playing.</span></li>
           <li><span><strong>Press Loop</strong> and practice. Slow it down with Speed.</span></li>
-          <li><span><strong>Save it as a Yoop</strong> with <span class="chip" aria-label="the plus button">+</span> and it waits in Saved Yoops for next time.</span></li>
+          <li><span><strong>Save it as a Yoop</strong> with <span class="chip" aria-label="the save button"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg></span>. Your Yoops wait in Saved Yoops<span class="narrow-only"> under <span class="chip" aria-label="the menu button"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span></span> for next time.</span></li>
         </ol>
         <div class="help-keys">
           <span><kbd>Space</kbd> play / pause</span>
@@ -420,6 +512,28 @@
     say('Looping ' + formatTime(range.start) + ' – ' + formatTime(range.end) + ' at ' + player.getPlaybackRate() + '×  ·  now ' + formatTime(now))
   }
 
+  // Redraws the loop track every frame. Reads the time boxes quietly, since
+  // readRange() would complain about a box that's mid-edit; an invalid range
+  // just hides the loop part. The bar is invisible until the video's length
+  // is known.
+  const trackEl = $('track'), trackRangeEl = $('trackRange'), trackPlayedEl = $('trackPlayed'), trackHeadEl = $('trackHead')
+  function drawTrack() {
+    requestAnimationFrame(drawTrack)
+    const duration = ready ? player.getDuration() : 0
+    trackEl.style.visibility = duration > 0 ? '' : 'hidden'   // keeps its space, so nothing jumps
+    if (!(duration > 0)) return
+    const pct = t => Math.min(100, Math.max(0, t / duration * 100)) + '%'
+    const now = estimateTime()
+    trackHeadEl.style.left = pct(now)
+    const start = parseTime(startEl.value), end = parseTime(endEl.value)
+    const valid = !isNaN(start) && !isNaN(end) && end > start
+    trackRangeEl.hidden = !valid
+    if (!valid) return
+    trackRangeEl.style.left = pct(start)
+    trackRangeEl.style.width = 'calc(' + pct(end) + ' - ' + pct(start) + ')'
+    trackPlayedEl.style.width = Math.min(100, Math.max(0, (now - start) / (end - start) * 100)) + '%'
+  }
+
   // Fills the dropdown with the speeds this video supports and selects the one
   // closest to `wanted`. Returns the selected speed.
   function fillSpeeds(wanted) {
@@ -458,6 +572,21 @@
   // address-bar query string, so each saved Yoop is just a link to it.
   const SAVED_KEY = 'youtube-loop:saved'
   const savedListEl = $('savedList'), savedEmptyEl = $('savedEmpty'), savedCountEl = $('savedCount'), saveNoteEl = $('saveNote')
+  const savedEl = $('saved'), menuBtn = $('openMenu')
+
+  // On narrow screens the saved list is a menu drawer (see the CSS). Opening
+  // it focuses its close button; closing returns focus to the menu button if
+  // focus was inside. On wide screens the class does nothing.
+  function setDrawer(open) {
+    const wasOpen = document.body.classList.contains('drawer-open')
+    document.body.classList.toggle('drawer-open', open)
+    menuBtn.setAttribute('aria-expanded', String(open))
+    if (open) $('closeSaved').focus()
+    else if (wasOpen && savedEl.contains(document.activeElement)) menuBtn.focus()
+  }
+  menuBtn.addEventListener('click', () => setDrawer(true))
+  $('closeSaved').addEventListener('click', () => setDrawer(false))
+  $('drawerScrim').addEventListener('click', () => setDrawer(false))
 
   function loadSaved() {
     try {
@@ -479,11 +608,21 @@
   // highlighted in the list.
   let activeQuery = null
 
+  // The query of the saved Yoop the current loop started from. Unlike
+  // activeQuery it survives edits, so Save can offer to update that Yoop. It's
+  // cleared when a different video is loaded or the Yoop is deleted.
+  let currentYoop = null
+
   function setActive(query) {
     activeQuery = query
     for (const li of savedListEl.children) li.classList.toggle('current', li.dataset.query === activeQuery)
   }
   function markDirty() { setActive(null) }
+  // Loading or saving a Yoop makes it both highlighted and current.
+  function setCurrent(query) {
+    currentYoop = query
+    setActive(query)
+  }
 
   // Thumbnail, title, time/speed tags and optional note for one loop. Used by
   // the saved list and the save and replace dialogs. Given `before`, tags that
@@ -551,7 +690,7 @@
     storeSaved(updated)
     replaceDialog.close()
     renderSaved()
-    setActive(loop.query)
+    setCurrent(loop.query)
     say('Replaced saved Yoop.')
   })
 
@@ -575,6 +714,7 @@
     if (!deleting) return
     const query = deleting.query
     storeSaved(loadSaved().filter(other => other.query !== query))
+    if (currentYoop === query) currentYoop = null
     deleteDialog.close()
     renderSaved()
     say('Deleted saved Yoop.')
@@ -616,7 +756,7 @@
     }
     // onStateChange turns looping on once playback starts.
     syncUrl()
-    setActive(item.query)
+    setCurrent(item.query)
   }
 
   function renderSaved() {
@@ -634,6 +774,7 @@
         if (!ready || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
         e.preventDefault()
         playSaved(item)
+        setDrawer(false)
       })
       const replace = el('button', 'replace')
       replace.type = 'button'
@@ -654,44 +795,86 @@
     setActive(activeQuery)
   }
 
-  // --- Save dialog: opened by the + button. The note box has focus, so Enter
-  // saves straight away; Esc, Cancel or clicking outside closes it. ---
+  // --- Save dialog: opened by the Save button next to Loop. The note box has
+  // focus, so Enter does the primary action straight away; Esc, Cancel or
+  // clicking outside closes it.
+  //
+  // If the loop started from a saved Yoop (currentYoop), the dialog shows that
+  // Yoop above the current loop, with the changes highlighted. The primary
+  // button updates it in place; Save copy keeps it and adds the current loop
+  // as a new Yoop. Otherwise it's a plain save. ---
   const saveDialog = $('saveDialog'), saveSummaryEl = $('saveSummary')
-  let pending = null   // the loop the open dialog will save, minus its note
+  const saveCopyBtn = $('saveCopy'), saveConfirmBtn = $('saveConfirm')
+  let pending = null    // the loop the open dialog will save, minus its note
+  let pendingBase = null   // the saved Yoop that Update would overwrite, if any
 
-  $('openSave').addEventListener('click', () => {
+  $('saveBtn').addEventListener('click', () => {
     pending = currentLoop()
     if (!pending) return
-    const existing = loadSaved().find(item => item.query === pending.query)
-    saveDialog.querySelector('h2').textContent = existing ? 'Update saved Yoop' : 'Save loop'
-    saveSummaryEl.replaceChildren(loopSummary({ ...pending, note: '' }))
-    saveNoteEl.value = existing?.note ?? ''
+    const list = loadSaved()
+    pendingBase = list.find(item => item.query === currentYoop) ?? null
+    const existing = list.find(item => item.query === pending.query)
+    const base = pendingBase
+    $('saveCompare').hidden = !base
+    if (base) $('saveBefore').replaceChildren(loopSummary(base))
+    saveSummaryEl.replaceChildren(loopSummary({ ...pending, note: '' }, base ?? undefined))
+    // A copy of an unchanged Yoop would just be the same Yoop again.
+    saveCopyBtn.hidden = !base || base.query === pending.query
+    saveDialog.querySelector('h2').textContent = base ? 'Update saved Yoop?' : existing ? 'Update saved Yoop' : 'Save loop'
+    saveConfirmBtn.textContent = base ? 'Update' : 'Save'
+    $('saveHint').textContent = base ? 'Press Enter to update, Esc to cancel.' : 'Press Enter to save, Esc to cancel.'
+    saveNoteEl.value = (base ?? existing)?.note ?? ''
     saveDialog.showModal()
     saveNoteEl.focus()
     saveNoteEl.select()
   })
 
+  // Update (or a plain save). Updating a Yoop keeps its place in the list;
+  // a plain save puts the loop at the top, moving it there if it was already
+  // saved. Either way no two entries end up with the same loop.
   $('saveForm').addEventListener('submit', e => {
     e.preventDefault()
     if (!pending) return
     const entry = { ...pending, note: saveNoteEl.value.trim() }
-    const others = loadSaved().filter(item => item.query !== entry.query)
-    const updated = others.length < loadSaved().length
-    storeSaved([entry, ...others])   // saving the same loop again moves it to the top
-    saveDialog.close()
-    renderSaved()
-    setActive(entry.query)
-    say(updated ? 'Updated saved Yoop.' : 'Saved.')
+    const list = loadSaved()
+    if (pendingBase) {
+      const baseQuery = pendingBase.query
+      storeSaved(list
+        .filter(item => item.query === baseQuery || item.query !== entry.query)
+        .map(item => item.query === baseQuery ? entry : item))
+      finishSave(entry, 'Updated saved Yoop.')
+    } else {
+      const others = list.filter(item => item.query !== entry.query)
+      storeSaved([entry, ...others])
+      finishSave(entry, others.length < list.length ? 'Updated saved Yoop.' : 'Saved.')
+    }
   })
 
+  // Save copy: the starting Yoop stays as it was, and the current loop goes
+  // to the top as a new Yoop, which becomes the current one.
+  saveCopyBtn.addEventListener('click', () => {
+    if (!pending) return
+    const entry = { ...pending, note: saveNoteEl.value.trim() }
+    storeSaved([entry, ...loadSaved().filter(item => item.query !== entry.query)])
+    finishSave(entry, 'Saved as a new Yoop.')
+  })
+
+  function finishSave(entry, message) {
+    saveDialog.close()
+    renderSaved()
+    setCurrent(entry.query)
+    say(message)
+  }
+
   $('saveCancel').addEventListener('click', () => saveDialog.close())
-  saveDialog.addEventListener('close', () => { pending = null })
+  saveDialog.addEventListener('close', () => { pending = null; pendingBase = null })
 
   // The help dialog opens by itself on a browser's first visit only; after
   // that it's behind the ? button and the ? key.
   const HELP_SEEN_KEY = 'youtube-loop:helpSeen'
   const helpDialog = $('helpDialog')
   $('openHelp').addEventListener('click', () => helpDialog.showModal())
+  $('menuHelp').addEventListener('click', () => { setDrawer(false); helpDialog.showModal() })
   try {
     if (!localStorage.getItem(HELP_SEEN_KEY)) {
       localStorage.setItem(HELP_SEEN_KEY, '1')
@@ -723,6 +906,7 @@
 
   // Keyboard shortcuts, skipped while typing in a box, with a dialog open, or
   // with a modifier held (so browser shortcuts like Cmd+, still work).
+  //   Esc    closes the saved-Yoops drawer on narrow screens.
   //   ?      opens the help dialog.
   //   Space  plays/pauses, resuming where you left off. Not on a focused button
   //          or link, where Space already presses it.
@@ -734,6 +918,7 @@
   let stepCursor = null
   document.addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || dialogs.some(dialog => dialog.open)) return
+    if (e.key === 'Escape' && document.body.classList.contains('drawer-open')) { setDrawer(false); return }
     if (e.target.closest('input, select, textarea')) return
     if (e.key === '?') {
       e.preventDefault()
@@ -757,18 +942,30 @@
     }
   })
 
-  $('sourceForm').addEventListener('submit', e => {
-    e.preventDefault()
-    if (!ready) { say('The player has not finished loading.', true); return }
-    const id = parseVideoId(videoUrlEl.value)
-    if (!id) { say('That does not look like a YouTube URL or video ID.', true); return }
+  // The video loads as soon as the URL box holds a link to a different video,
+  // so pasting one is enough. The parser only accepts complete 11-character
+  // IDs, so a half-typed URL never loads anything. Enter (or Go on a phone
+  // keyboard) also loads, and is the one way to get an error for a bad link.
+  function loadVideo(id) {
     setLooping(false)
     videoId = id
     pendingSpeed = Number(speedEl.value)
     player.cueVideoById(id)
     syncUrl()
     markDirty()
+    currentYoop = null                // a different video starts a new loop
     say('Loaded. Set a start and end time, then press Loop.')
+  }
+  videoUrlEl.addEventListener('input', () => {
+    const id = parseVideoId(videoUrlEl.value)
+    if (ready && id && id !== videoId) loadVideo(id)
+  })
+  $('sourceForm').addEventListener('submit', e => {
+    e.preventDefault()
+    if (!ready) { say('The player has not finished loading.', true); return }
+    const id = parseVideoId(videoUrlEl.value)
+    if (!id) { say('That does not look like a YouTube URL or video ID.', true); return }
+    loadVideo(id)
   })
 
   speedEl.addEventListener('change', () => {
@@ -799,11 +996,12 @@
       events: {
         onReady: () => {
           ready = true
+          requestAnimationFrame(drawTrack)
           player.setPlaybackRate(fillSpeeds(initialSpeed))
           syncUrl()
           // Opening a saved Yoop's link highlights it.
           const current = location.search.slice(1)
-          if (loadSaved().some(item => item.query === current)) setActive(current)
+          if (loadSaved().some(item => item.query === current)) setCurrent(current)
           say('Set a start and end time, then press Loop.')
         },
         onStateChange: e => {
