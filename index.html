@@ -64,11 +64,12 @@
   /* Video source + player */
   .stage { display:flex; flex-direction:column; gap:12px; min-width:0; }
   .source { display:flex; gap:8px; }
-  .url-box { flex:1; display:flex; align-items:center; gap:10px; height:44px; padding-left:13px; background:var(--field); border:1px solid transparent; border-radius:8px; color:var(--faint); cursor:text; }
-  .url-box:hover { background:var(--field-hover); }
-  .url-box:focus-within { border-color:var(--accent); background:var(--field); color:var(--muted); }
+  .url-box { flex:1; display:flex; align-items:center; gap:10px; height:48px; padding-left:15px; background:var(--panel); border:1px solid var(--line); border-radius:14px; color:var(--faint); cursor:text; }
+  .url-box:hover { border-color:var(--line-strong); }
+  .url-box:focus-within { border-color:var(--accent); color:var(--muted); }
   .url-box svg { flex:none; display:block; }
-  .url-box input, .url-box input:hover, .url-box input:focus { flex:1; width:auto; min-width:0; height:100%; padding:0 12px 0 0; font-size:15px; background:transparent; border:0; }
+  .url-box input, .url-box input:hover, .url-box input:focus { flex:1; width:auto; min-width:0; height:100%; padding:0 14px 0 0; font-size:15px; color:var(--muted); background:transparent; border:0; }
+  .url-box input:focus { color:var(--fg); }
   /* Loop track: a thin bar under the video. The whole bar is the video, the
      tinted part is the loop, the solid part is how far into the loop playback
      is, and the white tick is the playhead. */
@@ -94,20 +95,34 @@
 
   /* Loop controls */
   .controls-area { display:flex; flex-direction:column; gap:14px; margin-top:6px; }
-  .controls { display:flex; flex-wrap:wrap; align-items:flex-end; gap:16px 20px; }
   .field { display:flex; flex-direction:column; gap:6px; }
-  /* Every control in the row is the same 44px height. */
-  .controls select { height:44px; min-width:76px; }
-  /* A time box with its pin button tucked inside the right edge, so the pair
-     reads as one control. */
-  .time { display:flex; align-items:center; width:150px; height:44px; background:var(--field); border:1px solid transparent; border-radius:8px; }
-  .time:hover { background:var(--field-hover); }
-  .time:focus-within { border-color:var(--accent); background:var(--field); }
-  .time input, .time input:hover, .time input:focus { flex:1; width:auto; min-width:0; height:100%; padding:0 0 0 12px; background:transparent; border:0; }
-  .time .pin-btn { width:36px; height:34px; margin-right:4px; border-radius:6px; background:transparent; color:var(--muted); }
-  .time .pin-btn:hover { background:var(--line-strong); color:var(--fg); }
-  .loop-actions { display:flex; gap:8px; }
-  #loopBtn { height:44px; min-width:140px; padding:0 22px; font-size:17px; letter-spacing:0.02em; }
+  /* The loop controls are one strip: a rounded panel split into segments,
+     each a small label over a large value. Clicking anywhere in a segment
+     focuses its box (see the script). */
+  .controls { display:flex; align-items:stretch; gap:4px; padding:3px; background:var(--panel); border:1px solid var(--line); border-radius:12px; }
+  .controls .field { position:relative; flex:1 1 0; max-width:180px; min-width:0; justify-content:center; gap:0; padding:4px 6px 4px 12px; border-radius:9px; cursor:text; }
+  .controls .field:hover { background:var(--field); }
+  .controls .field:focus-within { background:var(--field); box-shadow:inset 0 0 0 1px var(--accent); }
+  /* Hairline dividers between segments, hidden next to a highlighted one. */
+  .controls .field + .field::before { content:''; position:absolute; left:-3px; top:10px; bottom:10px; width:1px; background:var(--line-strong); }
+  .controls .field:is(:hover, :focus-within)::before, .controls .field:is(:hover, :focus-within) + .field::before { opacity:0; }
+  .controls label { color:var(--faint); }
+  .controls .time { display:flex; align-items:center; gap:4px; }
+  .controls input, .controls input:hover, .controls input:focus,
+  .controls select, .controls select:hover, .controls select:focus {
+    width:100%; min-width:0; padding:0; background:transparent; border:0; font-size:17px; font-weight:700;
+  }
+  .controls .speed { flex:0 0 92px; }
+  .controls .select-wrap { display:flex; align-items:center; }
+  .controls select { appearance:none; -webkit-appearance:none; padding-right:18px; cursor:pointer; }
+  .controls select:disabled { cursor:default; opacity:1; }
+  .controls .select-wrap::after { content:''; flex:none; width:7px; height:7px; margin:-4px 8px 0 -14px; border:solid var(--muted); border-width:0 2px 2px 0; transform:rotate(45deg); pointer-events:none; }
+  .controls .pin-btn { flex:none; width:30px; height:30px; border-radius:7px; background:transparent; color:var(--muted); }
+  .controls .pin-btn:hover { background:var(--line-strong); color:var(--fg); }
+  /* The fields stay a compact group on the left; Loop and Save sit at the
+     right end, smaller than the strip so they have room around them. */
+  .loop-actions { display:flex; align-items:center; gap:6px; margin:0 2px 0 auto; padding-left:12px; }
+  #loopBtn { height:42px; min-width:106px; padding:0 19px; border-radius:8px; font-size:15.5px; letter-spacing:0.02em; }
   #loopBtn[aria-pressed="true"] { background:transparent; color:var(--accent); border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
 
   .status { display:flex; align-items:center; gap:10px; min-height:40px; padding:9px 12px; border-radius:8px; background:var(--panel); font-size:14px; color:var(--muted); font-variant-numeric:tabular-nums; }
@@ -205,7 +220,7 @@
   .menu-btn { align-self:center; display:grid; place-items:center; width:36px; height:36px; margin:0 -4px 0 -8px; padding:0; border-radius:8px; background:transparent; color:var(--fg); }
   .menu-btn:hover { background:var(--field); }
   .menu-btn svg { display:block; }
-  .save-btn { display:grid; place-items:center; flex:none; width:44px; height:44px; padding:0; color:var(--fg); }
+  .save-btn { display:grid; place-items:center; flex:none; width:42px; height:42px; padding:0; border-radius:8px; color:var(--fg); }
   .save-btn svg { display:block; }
   @media (min-width: 1000px) { .narrow-only { display:none !important; } }
   @media (max-width: 999px) {
@@ -238,10 +253,12 @@
     main { gap:16px; }
     .app-header p { display:none; }
     .video { border-radius:8px; }
-    .controls { gap:14px 12px; }
-    .controls .field:has(.time) { flex:1 1 calc(50% - 6px); min-width:0; }
-    .time { width:auto; }
-    .loop-actions { flex:1; }
+    /* Strip wraps: Start | End, then Speed | Loop + Save. */
+    .controls { flex-wrap:wrap; }
+    .controls .field:has(.time) { flex:1 1 calc(50% - 2px); max-width:none; }
+    .controls .field + .field::before { display:none; }
+    .controls .speed { flex:0 0 92px; }
+    .loop-actions { flex:1; margin:0 6px 0 8px; padding:0; }
     #loopBtn { flex:1; min-width:0; }
     .icon-btn { width:38px; height:38px; }
     .loop-summary .thumb { width:84px; }
@@ -307,9 +324,9 @@
             <button class="pin-btn" id="endNow" type="button" title="Set end to the current playback position" aria-label="Set end to the current playback position"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></button>
           </div>
         </div>
-        <div class="field">
+        <div class="field speed">
           <label for="speed">Speed</label>
-          <select id="speed" disabled><option value="1">1×</option></select>
+          <span class="select-wrap"><select id="speed" disabled><option value="1">1×</option></select></span>
         </div>
         <div class="loop-actions">
           <button id="loopBtn" class="primary" type="button" aria-pressed="false">Loop</button>
@@ -986,6 +1003,14 @@
     syncUrl()
     markDirty()
   }
+  // A click anywhere in a control-strip segment (its label, padding or empty
+  // space) focuses the segment's box; its own box and buttons work as usual.
+  for (const field of document.querySelectorAll('.controls .field')) {
+    field.addEventListener('click', e => {
+      if (!e.target.closest('input, select, button')) field.querySelector('input, select').focus()
+    })
+  }
+
   $('startNow').addEventListener('click', () => setFromNow(startEl))
   $('endNow').addEventListener('click', () => setFromNow(endEl))
 
