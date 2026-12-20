@@ -25,14 +25,14 @@
     --radius:10px;
   }
   * { box-sizing:border-box; }
-  body { margin:0; padding:20px; background:var(--bg); color:var(--fg); font:16px/1.45 system-ui, -apple-system, sans-serif; -webkit-font-smoothing:antialiased; }
-  main { max-width:1000px; margin:0 auto; display:flex; flex-direction:column; gap:20px; }
+  body { margin:0; padding:14px 20px 20px; background:var(--bg); color:var(--fg); font:16px/1.45 system-ui, -apple-system, sans-serif; -webkit-font-smoothing:antialiased; }
+  main { max-width:1000px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
 
   /* Header */
   .app-header { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
   .app-header h1 { margin:0; font-size:20px; font-weight:800; letter-spacing:-0.01em; }
   .app-header h1 span { color:var(--accent); }
-  .app-header p { margin:0; font-size:14px; color:var(--faint); }
+  .app-header p { margin:0; font-size:14px; color:var(--muted); }
   .feedback { align-self:center; margin-left:auto; display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:8px; font-size:14px; color:var(--muted); text-decoration:none; }
   .feedback:hover { background:var(--field); color:var(--fg); }
   .feedback svg { display:block; }
@@ -68,8 +68,11 @@
   .url-box:hover { border-color:var(--line-strong); }
   .url-box:focus-within { border-color:var(--accent); color:var(--muted); }
   .url-box svg { flex:none; display:block; }
-  .url-box input, .url-box input:hover, .url-box input:focus { flex:1; width:auto; min-width:0; height:100%; padding:0 14px 0 0; font-size:15px; color:var(--muted); background:transparent; border:0; }
+  .url-box input, .url-box input:hover, .url-box input:focus { flex:1; width:auto; min-width:0; height:100%; padding:0 4px 0 0; font-size:15px; color:var(--muted); background:transparent; border:0; }
   .url-box input:focus { color:var(--fg); }
+  .url-search { flex:none; display:grid; place-items:center; width:36px; height:36px; margin-right:5px; padding:0; border-radius:9px; background:transparent; color:var(--faint); }
+  .url-search:hover { background:var(--field); color:var(--fg); }
+  .url-search svg { display:block; }
   /* Loop track: a thin bar under the video. The whole bar is the video, the
      tinted part is the loop, the solid part is how far into the loop playback
      is, and the white tick is the playhead. */
@@ -174,6 +177,21 @@
   .compare-arrow { align-self:center; color:var(--faint); }
   #saveCompare { margin-bottom:-8px; }
   .loop-summary .tag.changed { background:rgba(255,91,69,0.18); color:var(--accent); }
+  /* Search "coming soon" dialog: a shrunken, dimmed picture of the idea in a
+     dashed frame, so it reads as a preview and not a working form. */
+  .search-intro { margin:-8px 0 0; color:var(--muted); font-size:14px; }
+  .mock { display:flex; flex-direction:column; gap:7px; width:78%; margin:0 auto; padding:10px; border:1px dashed var(--line-strong); border-radius:10px; background:var(--bg); opacity:0.8; pointer-events:none; user-select:none; }
+  .mock-search { display:flex; align-items:center; gap:6px; height:26px; padding:0 8px; border-radius:6px; background:var(--field); color:var(--muted); font-size:11px; }
+  .mock-search span { color:var(--fg); }
+  .mock-result { display:flex; gap:8px; align-items:center; padding:3px; border-radius:6px; }
+  .mock-result:first-of-type { background:rgba(255,91,69,0.12); }
+  .mock-thumb { flex:none; width:56px; aspect-ratio:16/9; border-radius:4px; background:linear-gradient(135deg, #4a3a35, #262a32); }
+  .mock-thumb.t2 { background:linear-gradient(135deg, #2f3d4a, #262a32); }
+  .mock-thumb.t3 { background:linear-gradient(135deg, #3d3a4f, #262a32); }
+  .mock-info { display:flex; flex-direction:column; gap:1px; min-width:0; }
+  .mock-info b { font-size:11px; line-height:1.25; color:var(--fg); }
+  .mock-info small { font-size:10px; color:var(--faint); }
+  #searchDialog .dialog-actions button { flex:1; }
   /* Welcome / help dialog: the first thing a new visitor sees, so it carries
      the brand: the wordmark, an accent glow, and numbered accent steps. */
   #helpDialog { width:min(480px, calc(100vw - 24px)); overflow:hidden; }
@@ -207,9 +225,11 @@
   /* Desktop: saved Yoops become a sidebar on the right; the player fills the
      rest of the width, starting from the left edge. */
   @media (min-width: 1000px) {
-    body { padding:24px 28px; }
-    main { display:grid; grid-template-columns:minmax(0, 1fr) clamp(300px, 26vw, 400px); gap:20px 40px; align-items:start; max-width:1800px; margin:0; }
+    body { padding:17px 28px 24px; }
+    main { display:grid; grid-template-columns:minmax(0, 1fr) clamp(300px, 26vw, 400px); gap:14px 40px; align-items:start; max-width:1800px; margin:0; }
     .app-header { grid-column:1 / -1; }
+    .app-header h1 { font-size:28px; letter-spacing:-0.02em; }
+    .app-header p { font-size:16px; }
     .saved { position:sticky; top:24px; max-height:calc(100vh - 48px); }
   }
 
@@ -249,8 +269,8 @@
 
   /* Phones: full-width controls with comfortable touch targets. */
   @media (max-width: 599px) {
-    body { padding:14px 12px 24px; }
-    main { gap:16px; }
+    body { padding:10px 12px 24px; }
+    main { gap:11px; }
     .app-header p { display:none; }
     .video { border-radius:8px; }
     /* Strip wraps: Start | End, then Speed | Loop + Save. */
@@ -294,6 +314,10 @@
         <!-- Link icon (Lucide "link", ISC license) -->
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
         <input id="videoUrl" aria-label="YouTube URL or video ID" placeholder="Paste a YouTube URL or video ID" autocomplete="off" spellcheck="false">
+        <button type="button" class="url-search" id="openSearch" title="Search YouTube" aria-label="Search YouTube">
+          <!-- Search icon (Lucide "search", ISC license) -->
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </button>
       </label>
     </form>
 
@@ -410,6 +434,23 @@
         <button type="submit" class="primary" id="deleteConfirm">Delete</button>
       </div>
       <p class="hint">Press Enter to delete, Esc to cancel.</p>
+    </form>
+  </dialog>
+
+  <dialog id="searchDialog" aria-labelledby="searchDialogTitle">
+    <form class="dialog-body" method="dialog">
+      <h2 id="searchDialogTitle">Coming soon</h2>
+      <p class="search-intro">Search YouTube right here, without leaving Yooper.</p>
+      <!-- A static picture of the idea, not a working form. -->
+      <div class="mock" aria-hidden="true" inert>
+        <div class="mock-search"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>slide guitar open D</span></div>
+        <div class="mock-result"><span class="mock-thumb"></span><span class="mock-info"><b>Slide guitar in open D: first steps</b><small>12:48 · 214K views</small></span></div>
+        <div class="mock-result"><span class="mock-thumb t2"></span><span class="mock-info"><b>Open D slide licks, slow and up to speed</b><small>8:05 · 61K views</small></span></div>
+        <div class="mock-result"><span class="mock-thumb t3"></span><span class="mock-info"><b>Delta blues slide lesson</b><small>21:30 · 1.2M views</small></span></div>
+      </div>
+      <div class="dialog-actions">
+        <button type="submit" class="primary">OK</button>
+      </div>
     </form>
   </dialog>
 
@@ -891,6 +932,8 @@
   const HELP_SEEN_KEY = 'youtube-loop:helpSeen'
   const helpDialog = $('helpDialog')
   $('openHelp').addEventListener('click', () => helpDialog.showModal())
+  const searchDialog = $('searchDialog')
+  $('openSearch').addEventListener('click', () => searchDialog.showModal())
   $('menuHelp').addEventListener('click', () => { setDrawer(false); helpDialog.showModal() })
   try {
     if (!localStorage.getItem(HELP_SEEN_KEY)) {
@@ -901,7 +944,7 @@
 
   // Each form fills its dialog, so a click whose target is the dialog itself
   // landed on the backdrop.
-  const dialogs = [saveDialog, replaceDialog, deleteDialog, helpDialog]
+  const dialogs = [saveDialog, replaceDialog, deleteDialog, helpDialog, searchDialog]
   for (const dialog of dialogs) {
     dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close() })
   }
