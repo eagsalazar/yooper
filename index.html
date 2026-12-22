@@ -177,20 +177,21 @@
   .compare-arrow { align-self:center; color:var(--faint); }
   #saveCompare { margin-bottom:-8px; }
   .loop-summary .tag.changed { background:rgba(255,91,69,0.18); color:var(--accent); }
-  /* Search "coming soon" dialog: a shrunken, dimmed picture of the idea in a
+  /* Search "coming soon" dialog: a dimmed picture of the idea in a
      dashed frame, so it reads as a preview and not a working form. */
   .search-intro { margin:-8px 0 0; color:var(--muted); font-size:14px; }
-  .mock { display:flex; flex-direction:column; gap:7px; width:78%; margin:0 auto; padding:10px; border:1px dashed var(--line-strong); border-radius:10px; background:var(--bg); opacity:0.8; pointer-events:none; user-select:none; }
-  .mock-search { display:flex; align-items:center; gap:6px; height:26px; padding:0 8px; border-radius:6px; background:var(--field); color:var(--muted); font-size:11px; }
+  .mock { display:flex; flex-direction:column; gap:10px; padding:14px; border:1px dashed var(--line-strong); border-radius:10px; background:var(--bg); opacity:0.8; pointer-events:none; user-select:none; }
+  .mock-search { display:flex; align-items:center; gap:8px; height:36px; padding:0 12px; border-radius:8px; background:var(--field); color:var(--muted); font-size:14px; }
   .mock-search span { color:var(--fg); }
-  .mock-result { display:flex; gap:8px; align-items:center; padding:3px; border-radius:6px; }
+  .mock-search svg { width:16px; height:16px; }
+  .mock-result { display:flex; gap:12px; align-items:center; padding:5px; border-radius:8px; }
   .mock-result:first-of-type { background:rgba(255,91,69,0.12); }
-  .mock-thumb { flex:none; width:56px; aspect-ratio:16/9; border-radius:4px; background:linear-gradient(135deg, #4a3a35, #262a32); }
+  .mock-thumb { flex:none; width:88px; aspect-ratio:16/9; border-radius:6px; background:linear-gradient(135deg, #4a3a35, #262a32); }
   .mock-thumb.t2 { background:linear-gradient(135deg, #2f3d4a, #262a32); }
   .mock-thumb.t3 { background:linear-gradient(135deg, #3d3a4f, #262a32); }
-  .mock-info { display:flex; flex-direction:column; gap:1px; min-width:0; }
-  .mock-info b { font-size:11px; line-height:1.25; color:var(--fg); }
-  .mock-info small { font-size:10px; color:var(--faint); }
+  .mock-info { display:flex; flex-direction:column; gap:3px; min-width:0; }
+  .mock-info b { font-size:14px; line-height:1.25; color:var(--fg); }
+  .mock-info small { font-size:12px; color:var(--faint); }
   #searchDialog .dialog-actions button { flex:1; }
   /* Welcome / help dialog: the first thing a new visitor sees, so it carries
      the brand: the wordmark, an accent glow, and numbered accent steps. */
