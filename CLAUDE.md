@@ -21,7 +21,7 @@ No install step, no tests, no build. Check changes in the browser at desktop and
 
 - No build step, frameworks, or runtime dependencies. Plain HTML, CSS and JS.
 - JS: no semicolons. CSS keeps its semicolons.
-- Comments explain why, not what.
+- No comments unless clearly beneficial to understand a tricky bit of code.
 - Loop URLs (`?v=…&start=…&end=…&speed=…`) are shared and bookmarked. Keep old links working.
 - Saved Yoops live in `localStorage`. Don't break or silently drop existing stored data; migrate if the shape changes.
 - Keep changes small and focused.
