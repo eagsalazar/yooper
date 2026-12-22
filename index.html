@@ -186,9 +186,7 @@
   .mock-search svg { width:16px; height:16px; }
   .mock-result { display:flex; gap:12px; align-items:center; padding:5px; border-radius:8px; }
   .mock-result:first-of-type { background:rgba(255,91,69,0.12); }
-  .mock-thumb { flex:none; width:88px; aspect-ratio:16/9; border-radius:6px; background:linear-gradient(135deg, #4a3a35, #262a32); }
-  .mock-thumb.t2 { background:linear-gradient(135deg, #2f3d4a, #262a32); }
-  .mock-thumb.t3 { background:linear-gradient(135deg, #3d3a4f, #262a32); }
+  .mock-thumb { flex:none; width:88px; aspect-ratio:16/9; border-radius:6px; }
   .mock-info { display:flex; flex-direction:column; gap:3px; min-width:0; }
   .mock-info b { font-size:14px; line-height:1.25; color:var(--fg); }
   .mock-info small { font-size:12px; color:var(--faint); }
@@ -445,9 +443,9 @@
       <!-- A static picture of the idea, not a working form. -->
       <div class="mock" aria-hidden="true" inert>
         <div class="mock-search"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>slide guitar open D</span></div>
-        <div class="mock-result"><span class="mock-thumb"></span><span class="mock-info"><b>Slide guitar in open D: first steps</b><small>12:48 · 214K views</small></span></div>
-        <div class="mock-result"><span class="mock-thumb t2"></span><span class="mock-info"><b>Open D slide licks, slow and up to speed</b><small>8:05 · 61K views</small></span></div>
-        <div class="mock-result"><span class="mock-thumb t3"></span><span class="mock-info"><b>Delta blues slide lesson</b><small>21:30 · 1.2M views</small></span></div>
+        <div class="mock-result"><svg class="mock-thumb" viewBox="0 0 160 90"><path fill="#a8542f" d="M0 0h160v90H0z"/><circle cx="130" cy="8" r="50" fill="#d98245"/><g transform="rotate(-10 80 45)"><path fill="#2e1a14" d="M-20 20h200v52H-20z"/><path stroke="#b9a78f" stroke-width="2" d="M8 20v52M42 20v52M74 20v52M104 20v52M132 20v52"/><g fill="#e8dcc4"><circle cx="25" cy="46" r="3.5"/><circle cx="118" cy="46" r="3.5"/></g><path stroke="#e9dfd0" stroke-width="1.3" d="M-20 26h200M-20 34h200M-20 42h200M-20 50h200M-20 58h200M-20 66h200"/><rect x="64" y="12" width="20" height="66" rx="7" fill="#b9d3dc"/><rect x="68" y="16" width="4" height="58" rx="2" fill="#f4fbfd"/></g></svg><span class="mock-info"><b>Slide guitar in open D: first steps</b><small>12:48 · 214K views</small></span></div>
+        <div class="mock-result"><svg class="mock-thumb" viewBox="0 0 160 90"><path fill="#1f5663" d="M0 0h160v90H0z"/><path fill="#2c7480" d="M0 0h70L30 90H0z"/><g transform="rotate(-14 80 45)"><path fill="#d99a4e" stroke="#7a4420" stroke-width="3" d="M14 46c0-24 16-36 36-36 16 0 20 8 30 8s14-5 24-5c16 0 24 14 24 33s-8 33-24 33c-10 0-14-5-24-5s-14 8-30 8c-20 0-36-12-36-36z"/><circle cx="88" cy="46" r="14" fill="#2b1710" stroke="#7a4420" stroke-width="3"/><path fill="#3a2118" d="M96 39h80v14H96zM38 33h7v26h-7z"/><path stroke="#f3e6cf" d="M42 41h134M42 44.5h134M42 48h134M42 51.5h134"/></g></svg><span class="mock-info"><b>Open D slide licks, slow and up to speed</b><small>8:05 · 61K views</small></span></div>
+        <div class="mock-result"><svg class="mock-thumb" viewBox="0 0 160 90"><path fill="#6b3f73" d="M0 0h160v90H0z"/><path fill="#c25a5c" d="M0 32h160v58H0z"/><path fill="#e98a52" d="M0 52h160v38H0z"/><circle cx="112" cy="54" r="20" fill="#ffd27a"/><path fill="#241724" d="M0 70q40-6 80-2t80-2v24H0z"/><g fill="#170f19"><ellipse cx="58" cy="25" rx="16" ry="3.5"/><path d="M49 25q1-11 9-11t9 11z"/><circle cx="58" cy="30" r="7.5"/><path d="M43 74q-2-34 15-35 16 1 16 35z"/><path d="M50 66h34l4 22h-8l-4-13H50z"/></g><g transform="rotate(-18 62 58)"><path fill="#b5653a" d="M40 58c0-8 5-12 12-12 5 0 6 3 10 3s5-2 8-2c6 0 8 5 8 11s-2 11-8 11c-3 0-4-2-8-2s-5 3-10 3c-7 0-12-4-12-12z"/><circle cx="64" cy="58" r="4" fill="#170f19"/><path fill="#5c3222" d="M68 56h42v4H68zM110 54h9v8h-9z"/></g></svg><span class="mock-info"><b>Delta blues slide lesson</b><small>21:30 · 1.2M views</small></span></div>
       </div>
       <div class="dialog-actions">
         <button type="submit" class="primary">OK</button>
