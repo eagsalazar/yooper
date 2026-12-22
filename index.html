@@ -171,6 +171,8 @@
   .dialog-actions { display:flex; justify-content:flex-end; gap:8px; }
   .dialog-actions button { min-width:96px; }
   .hint { margin:-6px 0 0; font-size:12px; color:var(--faint); }
+  .dialog-error { margin:0; font-size:14px; color:var(--accent); }
+  .dialog-error:empty { display:none; }
   /* Replace dialog: the saved Yoop above, what it will become below. */
   .compare { display:flex; flex-direction:column; gap:8px; }
   .compare-label { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--faint); }
@@ -397,6 +399,7 @@
         <label for="saveNote">Note <span>(optional)</span></label>
         <input id="saveNote" autocomplete="off" placeholder="e.g. watch the slide into the 7th fret">
       </div>
+      <p class="dialog-error" role="alert"></p>
       <div class="dialog-actions">
         <button type="button" class="ghost" id="saveCancel">Cancel</button>
         <button type="button" class="ghost" id="saveCopy" hidden>Save copy</button>
@@ -416,6 +419,7 @@
         <div class="compare-label">Replace with current loop</div>
         <div id="replaceAfter"></div>
       </div>
+      <p class="dialog-error" role="alert"></p>
       <div class="dialog-actions">
         <button type="button" class="ghost" id="replaceCancel">Cancel</button>
         <button type="submit" class="primary" id="replaceConfirm">Replace</button>
@@ -428,6 +432,7 @@
     <form class="dialog-body" id="deleteForm">
       <h2 id="deleteDialogTitle">Delete saved Yoop?</h2>
       <div id="deleteSummary"></div>
+      <p class="dialog-error" role="alert"></p>
       <div class="dialog-actions">
         <button type="button" class="ghost" id="deleteCancel">Cancel</button>
         <button type="submit" class="primary" id="deleteConfirm">Delete</button>
@@ -651,7 +656,20 @@
       return Array.isArray(list) ? list : []
     } catch { return [] }
   }
-  function storeSaved(list) { localStorage.setItem(SAVED_KEY, JSON.stringify(list)) }
+  // Returns false, after showing the error, if the browser refuses the write.
+  // The status line is behind any open dialog, so the error goes in the dialog.
+  function storeSaved(list) {
+    try {
+      localStorage.setItem(SAVED_KEY, JSON.stringify(list))
+      return true
+    } catch {
+      const message = 'Your change was not saved. This browser’s storage is full or blocked.'
+      const errorEl = document.querySelector('dialog[open] .dialog-error')
+      if (errorEl) errorEl.textContent = message
+      else say(message, true)
+      return false
+    }
+  }
 
   function el(tag, className, text) {
     const node = document.createElement(tag)
@@ -682,14 +700,15 @@
   }
 
   // Saves a new speed straight to the highlighted Yoop. Returns false if there
-  // isn't one, or if another Yoop already has this exact loop and speed. Only
-  // the dropdown calls this: the player's own rate events can also be resets.
+  // isn't one, if another Yoop already has this exact loop and speed, or if
+  // storing it fails. Only the dropdown calls this: the player's own rate events
+  // can also be resets.
   function autosaveSpeed() {
     const list = loadSaved()
     const item = list.find(other => other.query === activeQuery)
     const query = location.search.slice(1)
     if (!item || list.some(other => other.query === query)) return false
-    storeSaved(list.map(other => other === item ? { ...item, query, speed: Number(speedEl.value) } : other))
+    if (!storeSaved(list.map(other => other === item ? { ...item, query, speed: Number(speedEl.value) } : other))) return false
     renderSaved()
     setCurrent(query)
     say('Speed saved.')
@@ -759,7 +778,7 @@
     const updated = loadSaved()
       .filter(other => other.query !== loop.query)
       .map(other => other.query === item.query ? { ...loop, note: other.note } : other)
-    storeSaved(updated)
+    if (!storeSaved(updated)) return
     replaceDialog.close()
     renderSaved()
     setCurrent(loop.query)
@@ -785,7 +804,7 @@
     e.preventDefault()
     if (!deleting) return
     const query = deleting.query
-    storeSaved(loadSaved().filter(other => other.query !== query))
+    if (!storeSaved(loadSaved().filter(other => other.query !== query))) return
     if (currentYoop === query) currentYoop = null
     deleteDialog.close()
     renderSaved()
@@ -911,13 +930,14 @@
     const list = loadSaved()
     if (pendingBase) {
       const baseQuery = pendingBase.query
-      storeSaved(list
+      const updated = list
         .filter(item => item.query === baseQuery || item.query !== entry.query)
-        .map(item => item.query === baseQuery ? entry : item))
+        .map(item => item.query === baseQuery ? entry : item)
+      if (!storeSaved(updated)) return
       finishSave(entry, 'Updated saved Yoop.')
     } else {
       const others = list.filter(item => item.query !== entry.query)
-      storeSaved([entry, ...others])
+      if (!storeSaved([entry, ...others])) return
       finishSave(entry, others.length < list.length ? 'Updated saved Yoop.' : 'Saved.')
     }
   })
@@ -927,7 +947,7 @@
   saveCopyBtn.addEventListener('click', () => {
     if (!pending) return
     const entry = { ...pending, note: saveNoteEl.value.trim() }
-    storeSaved([entry, ...loadSaved().filter(item => item.query !== entry.query)])
+    if (!storeSaved([entry, ...loadSaved().filter(item => item.query !== entry.query)])) return
     finishSave(entry, 'Saved as a new Yoop.')
   })
 
@@ -961,6 +981,7 @@
   const dialogs = [saveDialog, replaceDialog, deleteDialog, helpDialog, searchDialog]
   for (const dialog of dialogs) {
     dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close() })
+    dialog.addEventListener('close', () => dialog.querySelector('.dialog-error')?.replaceChildren())
   }
 
   renderSaved()
