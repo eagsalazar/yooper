@@ -682,6 +682,21 @@
     setActive(query)
   }
 
+  // Saves a new speed straight to the highlighted Yoop. Returns false if there
+  // isn't one, or if another Yoop already has this exact loop and speed. Only
+  // the dropdown calls this: the player's own rate events can also be resets.
+  function autosaveSpeed() {
+    const list = loadSaved()
+    const item = list.find(other => other.query === activeQuery)
+    const query = location.search.slice(1)
+    if (!item || list.some(other => other.query === query)) return false
+    storeSaved(list.map(other => other === item ? { ...item, query, speed: Number(speedEl.value) } : other))
+    renderSaved()
+    setCurrent(query)
+    say('Speed saved.')
+    return true
+  }
+
   // Thumbnail, title, time/speed tags and optional note for one loop. Used by
   // the saved list and the save and replace dialogs. Given `before`, tags that
   // differ from it are highlighted.
@@ -1031,7 +1046,7 @@
   speedEl.addEventListener('change', () => {
     if (ready) player.setPlaybackRate(Number(speedEl.value))
     syncUrl()
-    markDirty()
+    if (!autosaveSpeed()) markDirty()
   })
 
   // Any keystroke in a box un-highlights the loaded saved Yoop. The address bar
