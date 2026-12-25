@@ -1102,6 +1102,19 @@
   $('startNow').addEventListener('click', () => setFromNow(startEl))
   $('endNow').addEventListener('click', () => setFromNow(endEl))
 
+  // Turning a phone sideways makes the video full screen; turning it back exits.
+  // Browsers allow this without a tap only inside this event's handler, so the
+  // request can't be delayed. iPhones can't make an embedded player full screen.
+  screen.orientation?.addEventListener('change', () => {
+    if (screen.orientation.type.startsWith('portrait')) {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+      return
+    }
+    const busy = dialogs.some(dialog => dialog.open) || document.body.classList.contains('drawer-open')
+    if (!ready || busy || document.fullscreenElement || !matchMedia('(pointer: coarse)').matches) return
+    player.getIframe().requestFullscreen?.().catch(() => {})
+  })
+
   function onYouTubeIframeAPIReady() {
     player = new YT.Player('player', {
       videoId,
