@@ -135,8 +135,11 @@
   /* The fields stay a compact group on the left; Loop and Save sit at the
      right end, smaller than the strip so they have room around them. */
   .loop-actions { display:flex; align-items:center; gap:6px; margin:0 2px 0 auto; padding-left:12px; }
-  #loopBtn { height:42px; min-width:106px; padding:0 19px; border-radius:8px; font-size:15.5px; letter-spacing:0.02em; }
-  #loopBtn[aria-pressed="true"] { background:transparent; color:var(--accent); border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+  #playBtn { display:grid; place-items:center; height:42px; min-width:72px; padding:0; border-radius:8px; }
+  #playBtn.playing { background:transparent; color:var(--accent); border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+  #playBtn svg { display:block; }
+  #playBtn .pause, #playBtn.playing .play { display:none; }
+  #playBtn.playing .pause { display:block; }
 
   .status { display:flex; align-items:center; gap:10px; min-height:40px; padding:9px 12px; border-radius:8px; background:var(--panel); font-size:14px; color:var(--muted); font-variant-numeric:tabular-nums; }
   .status .dot { flex:none; width:9px; height:9px; border-radius:50%; background:var(--faint); }
@@ -251,8 +254,8 @@
   .menu-btn { align-self:center; display:grid; place-items:center; width:36px; height:36px; margin:0 -4px 0 -8px; padding:0; border-radius:8px; background:transparent; color:var(--fg); }
   .menu-btn:hover { background:var(--field); }
   .menu-btn svg { display:block; }
-  .save-btn { display:grid; place-items:center; flex:none; width:42px; height:42px; padding:0; border-radius:8px; color:var(--fg); }
-  .save-btn svg { display:block; }
+  .save-btn, .restart-btn { display:grid; place-items:center; flex:none; width:42px; height:42px; padding:0; border-radius:8px; color:var(--fg); }
+  .save-btn svg, .restart-btn svg { display:block; }
   @media (min-width: 1000px) { .narrow-only { display:none !important; } }
   @media (max-width: 999px) {
     .wide-only { display:none !important; }
@@ -290,7 +293,7 @@
     .controls .field + .field::before { display:none; }
     .controls .speed { flex:0 0 92px; }
     .loop-actions { flex:1; margin:0 6px 0 8px; padding:0; }
-    #loopBtn { flex:1; min-width:0; }
+    #playBtn { flex:1; min-width:0; }
     .icon-btn { width:38px; height:38px; }
     .loop-summary .thumb { width:84px; }
     #savedList .actions { margin:4px 2px 0 0; }
@@ -364,7 +367,8 @@
           <span class="select-wrap"><select id="speed" disabled><option value="1">1×</option></select></span>
         </div>
         <div class="loop-actions">
-          <button id="loopBtn" class="primary" type="button" aria-pressed="false">Loop</button>
+          <button id="restartBtn" class="restart-btn" type="button" title="Restart the loop" aria-label="Restart the loop"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
+          <button id="playBtn" class="primary" type="button" title="Play" aria-label="Play"><svg class="play" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg><svg class="pause" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg></button>
           <button id="saveBtn" class="save-btn" type="button" title="Save as a Yoop" aria-label="Save as a Yoop"><!-- Save icon (Lucide "save", ISC license) --><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg></button>
         </div>
       </div>
@@ -379,7 +383,7 @@
       <button type="button" class="icon-btn narrow-only" id="closeSaved" title="Close" aria-label="Close saved Yoops"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     </div>
     <ul id="savedList"></ul>
-    <p id="savedEmpty">No saved Yoops yet. Set up a loop and press the save button next to Loop to keep it.</p>
+    <p id="savedEmpty">No saved Yoops yet. Set up a loop and press the save button to keep it.</p>
     <div class="drawer-foot narrow-only">
       <button type="button" class="feedback" id="menuHelp">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
@@ -478,7 +482,7 @@
         <ol class="welcome-steps">
           <li><span><strong>Paste a YouTube link</strong> and the video loads by itself.</span></li>
           <li><span><strong>Set Start and End.</strong> Type a time, or press <span class="chip" aria-label="the pin button"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></span> to grab the moment that's playing.</span></li>
-          <li><span><strong>Press Loop</strong> and practice. Slow it down with Speed.</span></li>
+          <li><span><strong>Press Play</strong> to loop it. Slow it down with Speed.</span></li>
           <li><span><strong>Save it as a Yoop</strong> with <span class="chip" aria-label="the save button"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg></span>. Your Yoops wait in Saved Yoops<span class="narrow-only"> under <span class="chip" aria-label="the menu button"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span></span> for next time.</span></li>
         </ol>
         <div class="help-keys">
@@ -498,7 +502,7 @@
 <script>
   const $ = id => document.getElementById(id)
   const videoUrlEl = $('videoUrl'), startEl = $('start'), endEl = $('end'), speedEl = $('speed')
-  const loopBtn = $('loopBtn'), statusEl = $('status'), statusTextEl = $('statusText')
+  const playBtn = $('playBtn'), statusEl = $('status'), statusTextEl = $('statusText')
   let player = null, ready = false, looping = false, timer = null
   let pendingSpeed = null   // speed to apply once a newly loaded video starts playing
   let lastReported = -1, reportedAt = 0, seekedAt = 0
@@ -567,8 +571,9 @@
 
   function setLooping(on) {
     looping = on
-    loopBtn.textContent = on ? 'Stop' : 'Loop'
-    loopBtn.setAttribute('aria-pressed', on)
+    playBtn.classList.toggle('playing', on)
+    playBtn.title = on ? 'Pause' : 'Play'
+    playBtn.setAttribute('aria-label', playBtn.title)
     statusEl.classList.toggle('live', on)
     clearInterval(timer)
     if (on) timer = setInterval(tick, TICK_MS)
@@ -896,7 +901,7 @@
     setActive(activeQuery)
   }
 
-  // --- Save dialog: opened by the Save button next to Loop. The note box has
+  // --- Save dialog: opened by the Save button next to Play. The note box has
   // focus, so Enter does the primary action straight away; Esc, Cancel or
   // clicking outside closes it.
   //
@@ -999,12 +1004,24 @@
   // Playing and looping are the same thing: however playback starts or stops
   // (this button, Space, or the video's own controls), onStateChange below
   // keeps the button and status in sync.
-  loopBtn.addEventListener('click', () => {
+  function playFromStart() {
     if (!ready) { say('The player has not finished loading.', true); return }
-    if (looping) { setLooping(false); player.pauseVideo(); say('Stopped.'); return }
     const range = readRange()
     if (!range) return
     seekToStart(range.start)
+    player.playVideo()
+    setLooping(true)
+  }
+  // After a mouse click or tap, give up focus so Space pauses instead of restarting again.
+  $('restartBtn').addEventListener('click', e => {
+    if (e.detail) e.currentTarget.blur()
+    playFromStart()
+  })
+  playBtn.addEventListener('click', () => {
+    if (looping) { setLooping(false); player.pauseVideo(); say('Paused at ' + formatTime(player.getCurrentTime()) + '.'); return }
+    const range = ready && readRange()
+    const now = ready ? player.getCurrentTime() : 0
+    if (!range || now < range.start || now >= range.end) { playFromStart(); return }
     player.playVideo()
     setLooping(true)
   })
@@ -1059,7 +1076,7 @@
     syncUrl()
     markDirty()
     currentYoop = null                // a different video starts a new loop
-    say('Loaded. Set a start and end time, then press Loop.')
+    say('Loaded. Set a start and end time, then press Play.')
   }
   videoUrlEl.addEventListener('input', () => {
     const id = parseVideoId(videoUrlEl.value)
@@ -1128,7 +1145,7 @@
           // Opening a saved Yoop's link highlights it.
           const current = location.search.slice(1)
           if (loadSaved().some(item => item.query === current)) setCurrent(current)
-          say('Set a start and end time, then press Loop.')
+          say('Set a start and end time, then press Play.')
         },
         onStateChange: e => {
           // A newly loaded video can reset the speed; reapply the chosen one once
