@@ -10,7 +10,8 @@ Yooper is a small practice tool for musicians, dancers, language learners, or an
 
 - 🔁 **Tight loops.** Set start and end times by typing (`90`, `1:30`, `1:02:03.5`) or by pinning the current playback position.
 - 🐢 **Any speed YouTube supports.** Slow a passage to 0.25× or speed it up.
-- 🔗 **Every loop is a link.** The address bar always holds the current video, times and speed, so you can bookmark or share a loop.
+- ⏸️ **A pause between loops.** Add 1 or 2 seconds to get ready for the next pass.
+- 🔗 **Every loop is a link.** The address bar always holds the current video, times, speed and pause, so you can bookmark or share a loop.
 - ⭐ **Saved Yoops.** Save loops with an optional note (for example, "watch the slide into the 7th fret") and click one to start looping it right away. Saved Yoops stay in your browser's local storage, with no account or server.
 - ⌨️ **Keyboard friendly.** Press <kbd>Space</kbd> to play or pause, and <kbd>,</kbd> / <kbd>.</kbd> to step back or forward a frame. Press <kbd>?</kbd> or the help button for a quick guide. Dialogs confirm with <kbd>Enter</kbd> and cancel with <kbd>Esc</kbd>.
 - 📱 **Works on phones.** The layout adapts from phone to wide desktop.

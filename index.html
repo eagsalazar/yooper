@@ -132,6 +132,7 @@
     width:100%; min-width:0; padding:0; background:transparent; border:0; font-size:17px; font-weight:700;
   }
   .controls .speed { flex:0 0 92px; }
+  .controls .pause-field { flex:0 0 78px; }
   .controls .select-wrap { display:flex; align-items:center; }
   .controls select { appearance:none; -webkit-appearance:none; padding-right:18px; cursor:pointer; }
   .controls select:disabled { cursor:default; opacity:1; }
@@ -298,7 +299,8 @@
     .controls .field:has(.time) { flex:1 1 calc(50% - 2px); max-width:none; }
     .controls .field + .field::before { display:none; }
     .controls .speed { flex:0 0 92px; }
-    .loop-actions { flex:1; margin:0 6px 0 8px; padding:0; }
+    .controls .pause-field { flex:0 0 70px; }
+    .loop-actions { flex:1; margin:0 6px 0 4px; padding:0; }
     #playBtn { flex:1; min-width:0; }
     .icon-btn { width:38px; height:38px; }
     .loop-summary .thumb { width:84px; }
@@ -372,6 +374,10 @@
         <div class="field speed">
           <label for="speed">Speed</label>
           <span class="select-wrap"><select id="speed" disabled><option value="1">1×</option></select></span>
+        </div>
+        <div class="field pause-field">
+          <label for="pause">Pause</label>
+          <span class="select-wrap"><select id="pause" title="Pause between loops"><option value="0">0s</option><option value="1">1s</option><option value="2">2s</option></select></span>
         </div>
         <div class="loop-actions">
           <button id="restartBtn" class="restart-btn" type="button" title="Restart the loop" aria-label="Restart the loop"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
@@ -508,11 +514,12 @@
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
   const $ = id => document.getElementById(id)
-  const videoUrlEl = $('videoUrl'), startEl = $('start'), endEl = $('end'), speedEl = $('speed')
+  const videoUrlEl = $('videoUrl'), startEl = $('start'), endEl = $('end'), speedEl = $('speed'), pauseEl = $('pause')
   const playBtn = $('playBtn'), statusEl = $('status'), statusTextEl = $('statusText')
   let player = null, ready = false, looping = false, timer = null
   let pendingSpeed = null   // speed to apply once a newly loaded video starts playing
   let lastReported = -1, reportedAt = 0, seekedAt = 0
+  let gapUntil = null       // when the pause between loops ends, or null outside one
 
   // How often the loop checks the playback position, and how long to wait after
   // a seek before checking again (the player's reported time lags behind a seek).
@@ -577,10 +584,20 @@
     player.seekTo(sec, true)
     seekedAt = performance.now()
     lastReported = -1
+    gapUntil = null
+  }
+
+  // Holds the video at the end of the loop. tick() restarts it when the gap is
+  // over. Looping stays on, so the player's own pause event must be ignored.
+  function startGap() {
+    gapUntil = performance.now() + pauseEl.value * 1000
+    player.pauseVideo()
+    say('Next loop in ' + pauseEl.value + 's…')
   }
 
   function setLooping(on) {
     looping = on
+    gapUntil = null
     playBtn.classList.toggle('playing', on)
     playBtn.title = on ? 'Pause' : 'Play'
     playBtn.setAttribute('aria-label', playBtn.title)
@@ -593,8 +610,17 @@
     if (!looping || !ready) return
     const range = readRange()
     if (!range) return                // keep playing while a time box is mid-edit
+    if (gapUntil !== null) {
+      if (performance.now() >= gapUntil) { seek(range.start); player.playVideo() }
+      return
+    }
     if (performance.now() - seekedAt < SEEK_SETTLE_MS) return
     const now = estimateTime()
+    if (now >= range.end && pauseEl.value > 0) {
+      // Right after a slow seek the player can still report the old time; don't start a second gap.
+      if (player.getPlayerState() === YT.PlayerState.PLAYING) startGap()
+      return
+    }
     if (now >= range.end || now < range.start - 0.75) { seek(range.start); return }
     say('Looping ' + formatLoopTime(range.start) + ' – ' + formatLoopTime(range.end) + ' at ' + player.getPlaybackRate() + '×  ·  now ' + formatTime(now))
   }
@@ -647,7 +673,8 @@
     if (time === null) return
     stepCursor = null
     seek(time)
-    if (!looping) say('Paused at ' + formatTime(time) + '.')
+    if (looping) player.playVideo()
+    else say('Paused at ' + formatTime(time) + '.')
   })
 
   // Fills the dropdown with the speeds this video supports and selects the one
@@ -660,18 +687,25 @@
     return pick
   }
 
-  // --- Query string: ?v=VIDEO_ID&start=SECONDS&end=SECONDS&speed=RATE ---
+  // --- Query string: ?v=VIDEO_ID&start=SECONDS&end=SECONDS&speed=RATE&pause=SECONDS ---
   // Every change is written back with replaceState, so the address bar is always
   // a bookmark of the current video and loop. Times may also be given as 1:30.
+  // `pause` is left out when it's 0, so older links and saved Yoops still match.
   const DEFAULT_VIDEO_ID = 'gIrNZxDOYUY'
   const query = new URLSearchParams(location.search)
   let videoId = parseVideoId(query.get('v') ?? '') ?? DEFAULT_VIDEO_ID
   const initialSpeed = Number(query.get('speed')) || 1
+  setPause(query.get('pause'))
   for (const [el, key] of [[startEl, 'start'], [endEl, 'end']]) {
     const sec = parseTime(query.get(key) ?? '')
     if (!isNaN(sec)) el.value = formatLoopTime(sec)
   }
   videoUrlEl.value = 'https://www.youtube.com/watch?v=' + videoId
+
+  function setPause(seconds) {
+    pauseEl.value = String(seconds ?? 0)
+    if (pauseEl.selectedIndex < 0) pauseEl.value = '0'
+  }
 
   function syncUrl() {
     const params = new URLSearchParams({ v: videoId })
@@ -680,11 +714,13 @@
       if (!isNaN(sec)) params.set(key, String(Math.round(sec * 1000) / 1000))
     }
     params.set('speed', speedEl.value)
+    if (pauseEl.value !== '0') params.set('pause', pauseEl.value)
     history.replaceState(null, '', '?' + params)
   }
 
   // --- Saved Yoops, kept in this browser's localStorage ---
-  // Each entry: { query, title, start, end, speed, note }. `query` is the
+  // Each entry: { query, title, start, end, speed, pause, note }. Entries saved
+  // before the pause existed have no `pause`. `query` is the
   // address-bar query string, so each saved Yoop is just a link to it.
   const SAVED_KEY = 'youtube-loop:saved'
   const savedListEl = $('savedList'), savedEmptyEl = $('savedEmpty'), savedCountEl = $('savedCount'), saveNoteEl = $('saveNote')
@@ -753,19 +789,19 @@
     setActive(query)
   }
 
-  // Saves a new speed straight to the highlighted Yoop. Returns false if there
-  // isn't one, if another Yoop already has this exact loop and speed, or if
-  // storing it fails. Only the dropdown calls this: the player's own rate events
+  // Saves a new speed or pause straight to the highlighted Yoop. Returns false if there
+  // isn't one, if another Yoop already has these exact settings, or if
+  // storing it fails. Only the dropdowns call this: the player's own rate events
   // can also be resets.
-  function autosaveSpeed() {
+  function autosave(message) {
     const list = loadSaved()
     const item = list.find(other => other.query === activeQuery)
     const query = location.search.slice(1)
     if (!item || list.some(other => other.query === query)) return false
-    if (!storeSaved(list.map(other => other === item ? { ...item, query, speed: Number(speedEl.value) } : other))) return false
+    if (!storeSaved(list.map(other => other === item ? { ...item, query, speed: Number(speedEl.value), pause: Number(pauseEl.value) } : other))) return false
     renderSaved()
     setCurrent(query)
-    say('Speed saved.')
+    say(message)
     return true
   }
 
@@ -782,10 +818,13 @@
     const tags = el('div', 'tags')
     const rangeChanged = before && (before.start !== item.start || before.end !== item.end)
     const speedChanged = before && before.speed !== item.speed
+    const pause = item.pause ?? 0
+    const pauseChanged = before && (before.pause ?? 0) !== pause
     tags.append(
       el('span', rangeChanged ? 'tag changed' : 'tag', formatLoopTime(item.start) + ' – ' + formatLoopTime(item.end)),
       el('span', speedChanged ? 'tag changed' : 'tag', item.speed + '×'),
     )
+    if (pause || pauseChanged) tags.append(el('span', pauseChanged ? 'tag changed' : 'tag', pause + 's pause'))
     info.append(el('div', 'title', item.title), tags)
     if (item.note) info.append(el('div', 'note', item.note))
     box.append(thumb, info)
@@ -799,7 +838,7 @@
     if (!range) return null
     syncUrl()
     const title = (ready && player.getVideoData?.().title) || videoId
-    return { query: location.search.slice(1), title, start: range.start, end: range.end, speed: Number(speedEl.value) }
+    return { query: location.search.slice(1), title, start: range.start, end: range.end, speed: Number(speedEl.value), pause: Number(pauseEl.value) }
   }
 
   // Circular arrow icon (Lucide "rotate-cw", ISC license)
@@ -877,6 +916,7 @@
     if (!id) { say('That saved Yoop has no valid video.', true); return }
     startEl.value = formatLoopTime(item.start)
     endEl.value = formatLoopTime(item.end)
+    setPause(item.pause)
     videoUrlEl.value = 'https://www.youtube.com/watch?v=' + id
     if (id !== videoId) {
       // Stop the loop timer while the new video loads. Otherwise tick() reads
@@ -1090,10 +1130,12 @@
     if (e.code === 'Space') {
       if (e.target.closest('button, a')) return
       e.preventDefault()
-      if (player.getPlayerState() === YT.PlayerState.PLAYING) player.pauseVideo()
+      if (gapUntil !== null) playBtn.click()
+      else if (player.getPlayerState() === YT.PlayerState.PLAYING) player.pauseVideo()
       else player.playVideo()
     } else if (e.key === ',' || e.key === '.') {
       e.preventDefault()
+      if (gapUntil !== null) setLooping(false)
       if (player.getPlayerState() === YT.PlayerState.PLAYING) player.pauseVideo()
       const reported = player.getCurrentTime()
       const from = stepCursor !== null && Math.abs(reported - stepCursor) < 1 ? stepCursor : reported
@@ -1132,7 +1174,11 @@
   speedEl.addEventListener('change', () => {
     if (ready) player.setPlaybackRate(Number(speedEl.value))
     syncUrl()
-    if (!autosaveSpeed()) markDirty()
+    if (!autosave('Speed saved.')) markDirty()
+  })
+  pauseEl.addEventListener('change', () => {
+    syncUrl()
+    if (!autosave('Pause saved.')) markDirty()
   })
 
   // Any keystroke in a box un-highlights the loaded saved Yoop. The address bar
@@ -1204,11 +1250,14 @@
             player.setPlaybackRate(Number(speedEl.value))
           }
           if (e.data === YT.PlayerState.PLAYING && !looping) setLooping(true)
-          if (e.data === YT.PlayerState.PAUSED && looping) { setLooping(false); say('Paused at ' + formatTime(player.getCurrentTime()) + '.') }
+          // Played from the video's own controls during the gap: skip the rest of it.
+          if (e.data === YT.PlayerState.PLAYING && gapUntil !== null) gapUntil = 0
+          if (e.data === YT.PlayerState.PAUSED && looping && gapUntil === null) { setLooping(false); say('Paused at ' + formatTime(player.getCurrentTime()) + '.') }
           // If the video reaches its very end while looping, jump back to the start time.
-          if (looping && e.data === YT.PlayerState.ENDED) {
+          if (looping && gapUntil === null && e.data === YT.PlayerState.ENDED) {
             const range = readRange()
-            if (range) { seek(range.start); player.playVideo() }
+            if (range && pauseEl.value > 0) startGap()
+            else if (range) { seek(range.start); player.playVideo() }
           }
         },
         // Keeps the dropdown in sync if the speed is changed from YouTube's own
