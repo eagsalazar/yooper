@@ -87,10 +87,16 @@
      tinted part is the loop, the solid part is how far into the loop playback
      is, and the white tick is the playhead. */
   .track { position:relative; height:12px; margin:-2px 1px 0; }
+  .track::before { content:''; position:absolute; inset:-8px 0; }   /* easier to hit than the thin bar */
+  .track.hover { cursor:pointer; }
   .track-rail { position:absolute; left:0; right:0; top:4px; height:4px; border-radius:2px; background:var(--field); }
   .track-range { position:absolute; top:0; bottom:0; min-width:3px; border-radius:2px; background:rgba(255,91,69,0.38); overflow:hidden; }
   .track-played { position:absolute; left:0; top:0; bottom:0; background:var(--accent); }
   .track-head { position:absolute; top:-4px; width:2px; height:12px; margin-left:-1px; border-radius:1px; background:var(--fg); box-shadow:0 0 0 2px var(--bg); }
+  .track-range, .track-head { transition:top 0.1s, bottom 0.1s, height 0.1s, background-color 0.1s; }
+  .track.hover .track-range { top:-3px; bottom:-3px; background-color:rgba(255,91,69,0.6); }
+  .track.hover .track-head { top:-6px; height:16px; }
+  .track-tip { position:absolute; bottom:calc(100% + 6px); transform:translateX(-50%); padding:3px 8px; border:1px solid var(--line-strong); border-radius:6px; background:var(--panel); font-size:13px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; pointer-events:none; }
   .video { position:relative; aspect-ratio:16/9; background:#000; border-radius:var(--radius); overflow:hidden; box-shadow:0 10px 40px rgba(0,0,0,0.5); }
   .video iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
 
@@ -344,6 +350,7 @@
         <div class="track-range" id="trackRange"><div class="track-played" id="trackPlayed"></div></div>
         <div class="track-head" id="trackHead"></div>
       </div>
+      <div class="track-tip" id="trackTip" hidden></div>
     </div>
 
     <div class="controls-area">
@@ -351,14 +358,14 @@
         <div class="field">
           <label for="start">Start</label>
           <div class="time">
-            <input id="start" value="0:00" inputmode="text" autocomplete="off">
+            <input id="start" value="00:00.0" inputmode="text" autocomplete="off">
             <button class="pin-btn" id="startNow" type="button" title="Set start to the current playback position" aria-label="Set start to the current playback position"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></button>
           </div>
         </div>
         <div class="field">
           <label for="end">End</label>
           <div class="time">
-            <input id="end" value="0:10" inputmode="text" autocomplete="off">
+            <input id="end" value="00:10.0" inputmode="text" autocomplete="off">
             <button class="pin-btn" id="endNow" type="button" title="Set end to the current playback position" aria-label="Set end to the current playback position"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></button>
           </div>
         </div>
@@ -519,13 +526,16 @@
     if (!parts.length || parts.length > 3 || parts.some(p => p === '' || isNaN(p))) return NaN
     return parts.reduce((total, p) => total * 60 + parseFloat(p), 0)
   }
-  function formatTime(sec) {
-    sec = Math.round(Math.max(0, sec) * 10) / 10
+  // Always at least mm:ss.X, with hours and extra decimals only when needed.
+  function formatTime(sec, decimals = 1) {
+    sec = Number(Math.max(0, sec).toFixed(decimals))
     const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60)
-    let s = (sec % 60).toFixed(1).replace(/\.0$/, '')
+    let s = (sec % 60).toFixed(decimals).replace(/(\.\d+?)0+$/, '$1')
     if (parseFloat(s) < 10) s = '0' + s
-    return h ? h + ':' + String(m).padStart(2, '0') + ':' + s : m + ':' + s
+    return (h ? String(h).padStart(2, '0') + ':' : '') + String(m).padStart(2, '0') + ':' + s
   }
+  // Start and end times keep typed decimals, down to a millisecond.
+  const formatLoopTime = sec => formatTime(sec, 3)
   function say(text, isError) { statusTextEl.textContent = text; statusEl.classList.toggle('error', !!isError) }
 
   // Accepts a bare 11-character ID or a watch / youtu.be / shorts / embed / live URL.
@@ -563,8 +573,8 @@
     return t + (nowMs - reportedAt) / 1000 * player.getPlaybackRate()
   }
 
-  function seekToStart(start) {
-    player.seekTo(start, true)
+  function seek(sec) {
+    player.seekTo(sec, true)
     seekedAt = performance.now()
     lastReported = -1
   }
@@ -585,8 +595,8 @@
     if (!range) return                // keep playing while a time box is mid-edit
     if (performance.now() - seekedAt < SEEK_SETTLE_MS) return
     const now = estimateTime()
-    if (now >= range.end || now < range.start - 0.75) { seekToStart(range.start); return }
-    say('Looping ' + formatTime(range.start) + ' – ' + formatTime(range.end) + ' at ' + player.getPlaybackRate() + '×  ·  now ' + formatTime(now))
+    if (now >= range.end || now < range.start - 0.75) { seek(range.start); return }
+    say('Looping ' + formatLoopTime(range.start) + ' – ' + formatLoopTime(range.end) + ' at ' + player.getPlaybackRate() + '×  ·  now ' + formatTime(now))
   }
 
   // Redraws the loop track every frame. Reads the time boxes quietly, since
@@ -611,6 +621,35 @@
     trackPlayedEl.style.width = Math.min(100, Math.max(0, (now - start) / (end - start) * 100)) + '%'
   }
 
+  // The loop part of the track is clickable. Hovering it shows the time under
+  // the pointer; anywhere else on the track does nothing, since the loop would
+  // jump straight back.
+  const trackTipEl = $('trackTip')
+  function trackTimeAt(clientX) {
+    const { left, width } = trackRangeEl.getBoundingClientRect()
+    const start = parseTime(startEl.value), end = Math.min(parseTime(endEl.value), player.getDuration())
+    const fraction = (clientX - left) / width
+    return end > start && fraction >= 0 && fraction < 1 ? start + fraction * (end - start) : null
+  }
+  function hoverTrack(e) {
+    const time = e.type === 'pointerleave' ? null : trackTimeAt(e.clientX)
+    trackEl.classList.toggle('hover', time !== null)
+    trackTipEl.hidden = time === null
+    if (time === null) return
+    trackTipEl.textContent = formatTime(time)
+    const { left, width } = trackEl.getBoundingClientRect()
+    const half = trackTipEl.offsetWidth / 2
+    trackTipEl.style.left = Math.min(width - half, Math.max(half, e.clientX - left)) + 'px'
+  }
+  for (const type of ['pointerdown', 'pointermove', 'pointerleave']) trackEl.addEventListener(type, hoverTrack)
+  trackEl.addEventListener('click', e => {
+    const time = trackTimeAt(e.clientX)
+    if (time === null) return
+    stepCursor = null
+    seek(time)
+    if (!looping) say('Paused at ' + formatTime(time) + '.')
+  })
+
   // Fills the dropdown with the speeds this video supports and selects the one
   // closest to `wanted`. Returns the selected speed.
   function fillSpeeds(wanted) {
@@ -630,7 +669,7 @@
   const initialSpeed = Number(query.get('speed')) || 1
   for (const [el, key] of [[startEl, 'start'], [endEl, 'end']]) {
     const sec = parseTime(query.get(key) ?? '')
-    if (!isNaN(sec)) el.value = formatTime(sec)
+    if (!isNaN(sec)) el.value = formatLoopTime(sec)
   }
   videoUrlEl.value = 'https://www.youtube.com/watch?v=' + videoId
 
@@ -638,7 +677,7 @@
     const params = new URLSearchParams({ v: videoId })
     for (const [el, key] of [[startEl, 'start'], [endEl, 'end']]) {
       const sec = parseTime(el.value)
-      if (!isNaN(sec)) params.set(key, String(Math.round(sec * 10) / 10))
+      if (!isNaN(sec)) params.set(key, String(Math.round(sec * 1000) / 1000))
     }
     params.set('speed', speedEl.value)
     history.replaceState(null, '', '?' + params)
@@ -744,7 +783,7 @@
     const rangeChanged = before && (before.start !== item.start || before.end !== item.end)
     const speedChanged = before && before.speed !== item.speed
     tags.append(
-      el('span', rangeChanged ? 'tag changed' : 'tag', formatTime(item.start) + ' – ' + formatTime(item.end)),
+      el('span', rangeChanged ? 'tag changed' : 'tag', formatLoopTime(item.start) + ' – ' + formatLoopTime(item.end)),
       el('span', speedChanged ? 'tag changed' : 'tag', item.speed + '×'),
     )
     info.append(el('div', 'title', item.title), tags)
@@ -836,8 +875,8 @@
     const params = new URLSearchParams(item.query)
     const id = parseVideoId(params.get('v') ?? '')
     if (!id) { say('That saved Yoop has no valid video.', true); return }
-    startEl.value = formatTime(item.start)
-    endEl.value = formatTime(item.end)
+    startEl.value = formatLoopTime(item.start)
+    endEl.value = formatLoopTime(item.end)
     videoUrlEl.value = 'https://www.youtube.com/watch?v=' + id
     if (id !== videoId) {
       // Stop the loop timer while the new video loads. Otherwise tick() reads
@@ -857,7 +896,7 @@
     } else {
       pendingSpeed = null
       player.setPlaybackRate(fillSpeeds(item.speed))
-      seekToStart(item.start)
+      seek(item.start)
       player.playVideo()
     }
     // onStateChange turns looping on once playback starts.
@@ -1008,7 +1047,7 @@
     if (!ready) { say('The player has not finished loading.', true); return }
     const range = readRange()
     if (!range) return
-    seekToStart(range.start)
+    seek(range.start)
     player.playVideo()
     setLooping(true)
   }
@@ -1101,6 +1140,12 @@
   for (const box of [videoUrlEl, startEl, endEl]) box.addEventListener('input', markDirty)
   startEl.addEventListener('change', syncUrl)
   endEl.addEventListener('change', syncUrl)
+  for (const box of [startEl, endEl]) {
+    box.addEventListener('blur', () => {
+      const sec = parseTime(box.value)
+      if (!isNaN(sec)) box.value = formatLoopTime(sec)
+    })
+  }
 
   function setFromNow(box) {
     if (!ready) return
@@ -1163,7 +1208,7 @@
           // If the video reaches its very end while looping, jump back to the start time.
           if (looping && e.data === YT.PlayerState.ENDED) {
             const range = readRange()
-            if (range) { seekToStart(range.start); player.playVideo() }
+            if (range) { seek(range.start); player.playVideo() }
           }
         },
         // Keeps the dropdown in sync if the speed is changed from YouTube's own
