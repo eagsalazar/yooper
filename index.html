@@ -113,7 +113,7 @@
   .section-head .icon-btn { margin-left:auto; }
 
   /* Loop controls */
-  .controls-area { display:flex; flex-direction:column; gap:14px; margin-top:6px; }
+  .controls-area { container-type:inline-size; display:flex; flex-direction:column; gap:14px; margin-top:6px; }
   .field { display:flex; flex-direction:column; gap:6px; }
   /* The loop controls are one strip: a rounded panel split into segments,
      each a small label over a large value. Clicking anywhere in a segment
@@ -132,7 +132,7 @@
     width:100%; min-width:0; padding:0; background:transparent; border:0; font-size:17px; font-weight:700;
   }
   .controls .speed { flex:0 0 92px; }
-  .controls .pause-field { flex:0 0 78px; }
+  .controls .pause-field { flex:0 0 84px; }
   .controls .select-wrap { display:flex; align-items:center; }
   .controls select { appearance:none; -webkit-appearance:none; padding-right:18px; cursor:pointer; }
   .controls select:disabled { cursor:default; opacity:1; }
@@ -288,20 +288,24 @@
   }
   @media (prefers-reduced-motion: reduce) { .saved, .drawer-scrim { transition:none !important; } }
 
+  /* When the strip is too narrow for one row (phones, or beside the sidebar),
+     it wraps: Start | End, then Speed | Pause | buttons. */
+  @container (max-width: 679px) {
+    .controls { flex-wrap:wrap; }
+    .controls .field:has(.time) { flex:1 1 calc(50% - 2px); max-width:none; }
+    .controls .field + .field::before { display:none; }
+    .controls .speed { flex:0 0 92px; }
+    .controls .pause-field { flex:0 0 80px; }
+    .loop-actions { flex:1; margin:0 6px 0 4px; padding:0; }
+    #playBtn { flex:1; min-width:0; }
+  }
+
   /* Phones: full-width controls with comfortable touch targets. */
   @media (max-width: 599px) {
     body { padding:10px 12px 24px; }
     main { gap:11px; }
     .app-header p { display:none; }
     .video { border-radius:8px; }
-    /* Strip wraps: Start | End, then Speed | Loop + Save. */
-    .controls { flex-wrap:wrap; }
-    .controls .field:has(.time) { flex:1 1 calc(50% - 2px); max-width:none; }
-    .controls .field + .field::before { display:none; }
-    .controls .speed { flex:0 0 92px; }
-    .controls .pause-field { flex:0 0 70px; }
-    .loop-actions { flex:1; margin:0 6px 0 4px; padding:0; }
-    #playBtn { flex:1; min-width:0; }
     .icon-btn { width:38px; height:38px; }
     .loop-summary .thumb { width:84px; }
     #savedList .actions { margin:4px 2px 0 0; }
@@ -377,7 +381,7 @@
         </div>
         <div class="field pause-field">
           <label for="pause">Pause</label>
-          <span class="select-wrap"><select id="pause" title="Pause between loops"><option value="0">0s</option><option value="1">1s</option><option value="2">2s</option></select></span>
+          <span class="select-wrap"><select id="pause" title="Pause between loops"><option value="0">0s</option><option value="0.5" selected>0.5s</option><option value="1">1s</option><option value="2">2s</option></select></span>
         </div>
         <div class="loop-actions">
           <button id="restartBtn" class="restart-btn" type="button" title="Restart the loop" aria-label="Restart the loop"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
@@ -690,12 +694,13 @@
   // --- Query string: ?v=VIDEO_ID&start=SECONDS&end=SECONDS&speed=RATE&pause=SECONDS ---
   // Every change is written back with replaceState, so the address bar is always
   // a bookmark of the current video and loop. Times may also be given as 1:30.
-  // `pause` is left out when it's 0, so older links and saved Yoops still match.
+  // `pause` is left out when it's 0, not when it's the default, so links and
+  // saved Yoops from before the pause existed still match and still don't pause.
   const DEFAULT_VIDEO_ID = 'gIrNZxDOYUY'
   const query = new URLSearchParams(location.search)
   let videoId = parseVideoId(query.get('v') ?? '') ?? DEFAULT_VIDEO_ID
   const initialSpeed = Number(query.get('speed')) || 1
-  setPause(query.get('pause'))
+  if (query.has('v')) setPause(query.get('pause'))
   for (const [el, key] of [[startEl, 'start'], [endEl, 'end']]) {
     const sec = parseTime(query.get(key) ?? '')
     if (!isNaN(sec)) el.value = formatLoopTime(sec)
