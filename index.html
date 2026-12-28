@@ -523,7 +523,8 @@
   let player = null, ready = false, looping = false, timer = null
   let pendingSpeed = null   // speed to apply once a newly loaded video starts playing
   let lastReported = -1, reportedAt = 0, seekedAt = 0
-  let gapUntil = null       // when the pause between loops ends, or null outside one
+  let gapUntil = null       // when the pause before a loop ends, or null outside one
+  let gapDone = false       // the pause just ended and playback hasn't started yet
 
   // How often the loop checks the playback position, and how long to wait after
   // a seek before checking again (the player's reported time lags behind a seek).
@@ -591,12 +592,20 @@
     gapUntil = null
   }
 
-  // Holds the video at the end of the loop. tick() restarts it when the gap is
-  // over. Looping stays on, so the player's own pause event must be ignored.
-  function startGap() {
-    gapUntil = performance.now() + pauseEl.value * 1000
+  // Holds the video where it is, or at `from` if given. tick() plays the loop when
+  // the gap is over. Looping stays on, so the player's own pause event must be ignored.
+  function startGap(from) {
     player.pauseVideo()
-    say('Next loop in ' + pauseEl.value + 's…')
+    if (from !== undefined) seek(from)
+    gapUntil = performance.now() + pauseEl.value * 1000
+    say((from === undefined ? 'Next loop' : 'Starting') + ' in ' + pauseEl.value + 's…')
+  }
+
+  // Whether playing from the current position means starting the loop, which
+  // begins with a pause, rather than resuming partway through it.
+  function startsWithGap(range) {
+    const now = player.getCurrentTime()
+    return pauseEl.value > 0 && (now < range.start + 0.5 || now >= range.end)
   }
 
   function setLooping(on) {
@@ -615,7 +624,11 @@
     const range = readRange()
     if (!range) return                // keep playing while a time box is mid-edit
     if (gapUntil !== null) {
-      if (performance.now() >= gapUntil) { seek(range.start); player.playVideo() }
+      if (performance.now() >= gapUntil) {
+        gapDone = player.getPlayerState() !== YT.PlayerState.PLAYING
+        seek(range.start)
+        player.playVideo()
+      }
       return
     }
     if (performance.now() - seekedAt < SEEK_SETTLE_MS) return
@@ -941,8 +954,7 @@
     } else {
       pendingSpeed = null
       player.setPlaybackRate(fillSpeeds(item.speed))
-      seek(item.start)
-      player.playVideo()
+      playFromStart()
     }
     // onStateChange turns looping on once playback starts.
     syncUrl()
@@ -1092,9 +1104,18 @@
     if (!ready) { say('The player has not finished loading.', true); return }
     const range = readRange()
     if (!range) return
+    // Browsers may only allow a video's first play right after a click, so a new
+    // video plays at once and onStateChange below holds it at the start.
+    const isNew = [YT.PlayerState.UNSTARTED, YT.PlayerState.CUED].includes(player.getPlayerState())
+    if (pauseEl.value > 0 && !isNew) {
+      setLooping(true)
+      startGap(range.start)
+      return
+    }
     seek(range.start)
     player.playVideo()
-    setLooping(true)
+    if (pauseEl.value > 0) say('Loading…')
+    else setLooping(true)
   }
   // After a mouse click or tap, give up focus so Space pauses instead of restarting again.
   $('restartBtn').addEventListener('click', e => {
@@ -1105,7 +1126,7 @@
     if (looping) { setLooping(false); player.pauseVideo(); say('Paused at ' + formatTime(player.getCurrentTime()) + '.'); return }
     const range = ready && readRange()
     const now = ready ? player.getCurrentTime() : 0
-    if (!range || now < range.start || now >= range.end) { playFromStart(); return }
+    if (!range || now < range.start || now >= range.end || startsWithGap(range)) { playFromStart(); return }
     player.playVideo()
     setLooping(true)
   })
@@ -1135,9 +1156,8 @@
     if (e.code === 'Space') {
       if (e.target.closest('button, a')) return
       e.preventDefault()
-      if (gapUntil !== null) playBtn.click()
-      else if (player.getPlayerState() === YT.PlayerState.PLAYING) player.pauseVideo()
-      else player.playVideo()
+      if (gapUntil === null && player.getPlayerState() === YT.PlayerState.PLAYING) player.pauseVideo()
+      else playBtn.click()
     } else if (e.key === ',' || e.key === '.') {
       e.preventDefault()
       if (gapUntil !== null) setLooping(false)
@@ -1254,9 +1274,19 @@
           } else if (e.data === YT.PlayerState.PLAYING && player.getPlaybackRate() !== Number(speedEl.value)) {
             player.setPlaybackRate(Number(speedEl.value))
           }
-          if (e.data === YT.PlayerState.PLAYING && !looping) setLooping(true)
-          // Played from the video's own controls during the gap: skip the rest of it.
-          if (e.data === YT.PlayerState.PLAYING && gapUntil !== null) gapUntil = 0
+          if (e.data === YT.PlayerState.PLAYING) {
+            if (!looping) {
+              setLooping(true)
+              const range = readRange()
+              if (range && !gapDone && startsWithGap(range)) startGap(range.start)
+            } else if (gapUntil !== null) {
+              // Either the seek at the start of the gap set the video playing, or
+              // someone used the video's own controls to skip the rest of the gap.
+              if (performance.now() - seekedAt < SEEK_SETTLE_MS) player.pauseVideo()
+              else gapUntil = 0
+            }
+            gapDone = false
+          }
           if (e.data === YT.PlayerState.PAUSED && looping && gapUntil === null) { setLooping(false); say('Paused at ' + formatTime(player.getCurrentTime()) + '.') }
           // If the video reaches its very end while looping, jump back to the start time.
           if (looping && gapUntil === null && e.data === YT.PlayerState.ENDED) {
